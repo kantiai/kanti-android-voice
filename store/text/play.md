@@ -26,4 +26,4 @@ Tools, Text to speech, Accessibility
 ## Contact
 desk@kantiai.com
 https://kantiai.com
-https://github.com/kantiai/kanti-android-voice/blob/public/PRIVACY.md
+https://github.com/kantiai/kanti-android-voice/blob/main/PRIVACY.md

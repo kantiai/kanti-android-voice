@@ -11,7 +11,7 @@ No account, no ads, no tracking. The app needs Android 8 or newer.
 
 ## Use it
 
-1. Install the app and open it.
+1. Download `KantiVoice-1.0.0.apk` from [Releases](https://github.com/kantiai/kanti-android-voice/releases/latest) (1.4 MB), install it and open it.
 2. Tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
 
 ## Build it
