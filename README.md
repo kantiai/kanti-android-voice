@@ -7,6 +7,8 @@ A free, open source English voice for Android. It speaks on the phone, with no c
 
 No account, no ads, no tracking. The app needs Android 8 or newer.
 
+![Kanti Voice, the reader and lock screen controls](store/screens.png)
+
 ## Use it
 
 1. Install the app and open it.
