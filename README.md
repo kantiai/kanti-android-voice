@@ -1,0 +1,58 @@
+# Kanti Voice for Android
+
+A free, open source English voice for Android. It speaks on the phone, with no connection.
+
+- **A voice for every app.** Choose Kanti in Android's text-to-speech settings. Reader apps, maps and TalkBack then speak with it.
+- **Read a page aloud.** In your browser, tap Share, then *Read aloud with Kanti*. It finds the article, marks the sentence you hear and keeps reading with the screen off. Pause and skip on the lock screen.
+
+No account, no ads, no tracking. The app needs Android 8 or newer.
+
+## Use it
+
+1. Install the app and open it.
+2. Tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
+
+## Build it
+
+You need JDK 17, the Android SDK (platform 36), NDK 27.1.12297006 and CMake 3.22.1.
+
+```sh
+./gradlew :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk
+./gradlew :app:bundleRelease        # the bundle for Google Play
+```
+
+The release build is signed with your debug key. To use your own key, add a `keystore.properties` file next to this one with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
+
+## Test it
+
+```sh
+./gradlew :app:testDebugUnitTest            # text and page rules, on your computer
+./gradlew :app:connectedDebugAndroidTest    # everything, on a phone or emulator
+```
+
+The phone tests make 50 sentences with Tiny and compare every sample with the reference. They speak through Android's own `TextToSpeech`, stop sentences in the middle, and make every line of a 5,000 word story.
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| `app/src/main/cpp/engine` | Kanti Tiny in plain C, from [kanti-tts](https://github.com/kantiai/kanti-tts). |
+| `app/src/main/cpp/kanti_jni.c` | The bridge to Kotlin. The engine keeps its memory in place, so one sentence is made at a time. |
+| `text/Sentences.kt`, `Spoken.kt`, `Script.kt` | Split long text into sentences, turn dates, money and units into words, and set the pauses. |
+| `Player.kt` | Makes the next lines while the current one plays, so there is no wait between sentences. |
+| `VoiceService.kt` | Kanti as a voice of the phone. |
+| `Page.kt`, `Reader.kt`, `ReadingService.kt` | Load one shared page, keep its article, and read it with the screen off. |
+
+## What it cannot do
+
+- English only.
+- It cannot read a page that needs a sign-in or that builds its text with scripts. Select the text and share that.
+- Some names and rare words come out wrong. Please open an issue with the sentence.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md). In short: the app sends nothing to us, and goes online only to open a page you share.
+
+## Licence
+
+Apache-2.0. The pronunciation dictionary comes from CMUdict and its [licence](CMUDICT-LICENSE) must travel with every copy. See [NOTICE](NOTICE) for the rest.

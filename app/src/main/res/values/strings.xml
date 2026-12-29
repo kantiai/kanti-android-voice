@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kanti Voice</string>
+    <string name="read_aloud">Read aloud with Kanti</string>
+    <string name="licences">Licences and source code</string>
+
+    <string name="type_title">Type something. Hear Kanti say it.</string>
+    <string name="type_hint">Type a sentence</string>
+    <string name="type_first">Hello, I am Kanti. I can read to you anywhere, even with no internet.</string>
+    <string name="say">Say it</string>
+    <string name="stop">Stop</string>
+    <string name="speed">Reading speed</string>
+    <string name="speed_value">%1$s×</string>
+    <string name="speed_said">%1$s times normal speed</string>
+
+    <string name="system_off">Let every app speak with Kanti</string>
+    <string name="system_off_body">Reader apps, maps and TalkBack can use this voice too. Open the settings, tap Preferred engine and choose Kanti Voice. Kanti keeps your words on this phone.</string>
+    <string name="system_off_button">Open voice settings</string>
+    <string name="system_on">Kanti is your phone’s voice</string>
+    <string name="system_on_body">Apps that read aloud speak with Kanti now. Their speed is in the voice settings.</string>
+    <string name="system_on_button">Voice settings</string>
+    <string name="system_lost">This phone hides its voice settings. Look for “Text-to-speech” in the Settings app.</string>
+
+    <string name="page_title">Read a page aloud</string>
+    <string name="page_body">In your browser, tap Share, then Read aloud with Kanti. It keeps reading when the screen is off.</string>
+    <string name="go_on">Continue reading</string>
+    <string name="reading_now">Reading now</string>
+    <string name="promise">No account, no ads, no tracking. Kanti goes online only to open a page you share.</string>
+
+    <string name="back">Back</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next sentence</string>
+    <string name="previous">Previous sentence</string>
+    <string name="from_here">read from here</string>
+    <string name="opening">Opening %1$s</string>
+    <string name="again">Try again</string>
+    <string name="left">About %1$s left</string>
+    <string name="finished">Finished</string>
+    <string name="from_start">Read again from the start</string>
+    <string name="shared_text">Shared text</string>
+    <string name="no_connection">This page did not open. Check your connection and try again.</string>
+    <string name="not_english">Kanti reads English only, and this text is in another language.</string>
+    <string name="nothing">There is no text to read here.</string>
+    <string name="no_sound">The phone did not let Kanti play sound. Try again.</string>
+    <string name="channel">Reading</string>
+    <plurals name="minutes"><item quantity="one">%d minute</item><item quantity="other">%d minutes</item></plurals>
+    <string name="source_code">Source code</string>
+    <string name="version">Version %1$s</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+  <ListView android:id="@+id/text" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:divider="@null" android:listSelector="@android:color/transparent" android:paddingTop="8dp" android:paddingBottom="40dp" android:scrollbarStyle="outsideOverlay"/>
+  <ScrollView android:id="@+id/message" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:padding="28dp">
+      <com.kantiai.voice.BarsView android:id="@+id/waiting" android:layout_width="160dp" android:layout_height="72dp" android:importantForAccessibility="no"/>
+      <TextView style="@style/Display" android:id="@+id/message_text" android:accessibilityLiveRegion="polite" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:maxWidth="420dp" android:textSize="21sp"/>
+      <Button style="@style/Button" android:id="@+id/again" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="@string/again"/>
+    </LinearLayout>
+  </ScrollView>
+</FrameLayout>

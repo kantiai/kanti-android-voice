@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Kanti" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/copy</item>
+        <item name="android:fontFamily">@font/plex</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">@bool/day</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31" xmlns:tools="http://schemas.android.com/tools">@color/bg</item>
+    </style>
+    <style name="Display"><item name="android:fontFamily">@font/bricolage</item><item name="android:textColor">@color/ink</item><item name="android:letterSpacing">-0.015</item></style>
+    <style name="Body"><item name="android:textSize">16sp</item><item name="android:textColor">@color/copy</item><item name="android:lineSpacingMultiplier">1.15</item></style>
+    <style name="Button">
+        <item name="android:minHeight">52dp</item><item name="android:paddingHorizontal">22dp</item><item name="android:paddingVertical">12dp</item><item name="android:gravity">center</item>
+        <item name="android:fontFamily">@font/plex_semibold</item><item name="android:textSize">16sp</item><item name="android:textColor">@color/on_accent</item><item name="android:background">@drawable/button</item>
+        <item name="android:textAllCaps">false</item><item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="ButtonQuiet" parent="Button"><item name="android:textColor">@color/accent</item><item name="android:background">@drawable/button_quiet</item></style>
+    <style name="Card"><item name="android:background">@drawable/card</item><item name="android:padding">20dp</item></style>
+    <style name="Slider">
+        <item name="android:max">25</item><item name="android:progressTint">@color/phosphor</item><item name="android:thumbTint">@color/phosphor</item><item name="android:progressBackgroundTint">@color/stage_muted</item>
+        <item name="android:progressBackgroundTintMode">src_in</item><item name="android:paddingStart">12dp</item><item name="android:paddingEnd">12dp</item><item name="android:splitTrack">false</item>
+    </style>
+    <bool name="day">true</bool>
+</resources>

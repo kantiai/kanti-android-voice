@@ -1,0 +1,12 @@
+Kanti Voice for Android
+Copyright 2026 Kanti AI (https://kantiai.com)
+
+The pronunciation dictionary in app/src/main/cpp/engine/g2p_words_data.h is made from the CMU Pronouncing Dictionary,
+Copyright (C) 1993-2015 Carnegie Mellon University. Its licence is in CMUDICT-LICENSE and must travel with every copy.
+
+Kanti Tiny was trained on speech made by Ming-3.0-tts-0.5B (MIT, Copyright (c) 2025 inclusionAI).
+Kokoro 82M (Apache-2.0) was used to time the training clips. No code or weights of either are included.
+
+Speed and pitch are changed with the Sonic library, Copyright 2010 Bill Cox, Apache-2.0 (app/src/main/cpp/sonic).
+Web pages are read with jsoup, Copyright (c) 2009-2026 Jonathan Hedley, MIT.
+The fonts are Bricolage Grotesque and IBM Plex Sans, both under the SIL Open Font License 1.1. Their licences are in third-party/.

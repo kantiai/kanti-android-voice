@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F8FAFC</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="soft">#F1F5F9</color>
+    <color name="ink">#0B1220</color>
+    <color name="copy">#334155</color>
+    <color name="muted">#526075</color>
+    <color name="hairline">#E2E8F0</color>
+    <color name="accent">#047857</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="ripple">#1F0B1220</color>
+    <color name="heard">#C9F2DF</color>
+    <!-- The stage where the voice lives is dark in both themes. -->
+    <color name="stage">#0A101D</color>
+    <color name="stage_well">#141E33</color>
+    <color name="stage_ink">#F8FAFC</color>
+    <color name="stage_muted">#A3B1C6</color>
+    <color name="stage_ripple">#33FFFFFF</color>
+    <color name="phosphor">#34D399</color>
+    <color name="on_phosphor">#06281C</color>
+    <color name="mark_bg">#111827</color>
+</resources>

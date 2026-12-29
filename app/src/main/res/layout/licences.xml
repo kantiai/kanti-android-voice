@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
+  <com.kantiai.voice.Column android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="28dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="64dp">
+      <ImageButton android:id="@+id/back" android:layout_width="52dp" android:layout_height="52dp" android:layout_marginStart="-12dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:contentDescription="@string/back" android:src="@drawable/ic_back"/>
+      <TextView style="@style/Display" android:accessibilityHeading="true" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/licences" android:textSize="21sp"/>
+    </LinearLayout>
+    <TextView style="@style/Body" android:id="@+id/version" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <Button style="@style/Button" android:id="@+id/source" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/source_code"/>
+  </com.kantiai.voice.Column>
+</ScrollView>
+</FrameLayout>

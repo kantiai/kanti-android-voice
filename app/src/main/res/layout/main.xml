@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+<ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:fillViewport="true">
+  <com.kantiai.voice.Column android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="28dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="60dp">
+      <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/mark_plate" android:src="@drawable/mark" android:importantForAccessibility="no"/>
+      <TextView style="@style/Display" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:text="@string/app_name" android:textSize="21sp"/>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/stage" android:orientation="vertical" android:padding="20dp">
+      <com.kantiai.voice.BarsView android:id="@+id/bars" android:layout_width="match_parent" android:layout_height="84dp" android:importantForAccessibility="no"/>
+      <TextView style="@style/Display" android:id="@+id/type_title" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/type_title" android:textColor="@color/stage_ink" android:textSize="25sp"/>
+      <EditText android:id="@+id/words" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/well" android:gravity="top|start" android:hint="@string/type_hint" android:importantForAutofill="no" android:inputType="textMultiLine|textCapSentences" android:maxLength="4000" android:maxLines="6" android:minLines="2" android:padding="16dp" android:text="@string/type_first" android:textColor="@color/stage_ink" android:textColorHint="@color/stage_muted" android:textCursorDrawable="@drawable/cursor" android:textSize="18sp"/>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="16dp" android:orientation="vertical">
+          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:id="@+id/speed_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/speed" android:text="@string/speed" android:textColor="@color/stage_muted" android:textSize="15sp"/>
+            <TextView android:id="@+id/speed_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/plex_semibold" android:fontFeatureSettings="tnum" android:importantForAccessibility="no" android:textColor="@color/stage_ink" android:textSize="15sp"/>
+          </LinearLayout>
+          <SeekBar android:id="@id/speed" style="@style/Slider" android:layout_width="match_parent" android:layout_height="48dp"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/say" android:layout_width="64dp" android:layout_height="64dp" android:scaleType="fitCenter" android:padding="14dp" android:background="@drawable/play_round" android:contentDescription="@string/say" android:src="@drawable/ic_play" android:tint="@color/on_phosphor"/>
+      </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout style="@style/Card" android:id="@+id/system" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <ImageView android:id="@+id/system_check" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="12dp" android:background="@drawable/check" android:padding="4dp" android:src="@drawable/ic_check" android:importantForAccessibility="no"/>
+        <TextView style="@style/Display" android:id="@+id/system_title" android:accessibilityHeading="true" android:accessibilityLiveRegion="polite" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="21sp"/>
+      </LinearLayout>
+      <TextView style="@style/Body" android:id="@+id/system_body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
+      <Button style="@style/Button" android:id="@+id/system_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"/>
+    </LinearLayout>
+
+    <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">
+      <TextView style="@style/Display" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/page_title" android:textSize="21sp"/>
+      <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/page_body"/>
+      <LinearLayout android:id="@+id/go_on" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/row" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:minHeight="64dp" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+          <TextView android:id="@+id/go_on_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="@font/plex_semibold" android:maxLines="2" android:textColor="@color/ink" android:textSize="16sp"/>
+          <TextView android:id="@+id/go_on_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/muted" android:textSize="14sp"/>
+        </LinearLayout>
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:src="@drawable/ic_play" android:tint="@color/accent" android:importantForAccessibility="no"/>
+      </LinearLayout>
+    </LinearLayout>
+
+    <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:paddingHorizontal="4dp" android:text="@string/promise" android:textColor="@color/muted" android:textSize="15sp"/>
+    <Button style="@style/ButtonQuiet" android:id="@+id/licences" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/link" android:paddingHorizontal="4dp" android:text="@string/licences" android:textSize="15sp"/>
+  </com.kantiai.voice.Column>
+</ScrollView>
+</FrameLayout>
