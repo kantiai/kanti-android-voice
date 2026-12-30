@@ -74,6 +74,14 @@ class ShareTest {
         assertEquals(address, note.links.single())
     }
 
+    @Test fun readAddressesAsLocalText() {
+        assertEquals(link, Incoming.shared(link, null).spokenText)
+        val note = Incoming.shared("Bring tea. See $link", null)
+        assertEquals(note.text, note.spokenText)
+        assertEquals(link, note.choose(link).spokenText)
+        assertEquals(note.text, note.choose(link).words().spokenText)
+    }
+
     @Test fun adjacentLinksAreNotOnePage() {
         val other = "https://example.org/news"
         for (separator in listOf(",", ";", " ", "\n", "\u00a0")) {

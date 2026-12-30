@@ -219,13 +219,13 @@ open class ReadActivity : Activity(), Reader.Watcher {
         val source = Reader.input
         findViewById<View>(R.id.stop).visibility = if (selection && (ready || state == Reader.State.Preparing)) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.choice).apply {
-            visibility = if (source != null && source.links.isNotEmpty() && (source.page != null || ready)) View.VISIBLE else View.GONE
+            visibility = if (source != null && ready && source.links.isNotEmpty() && source.text != source.page) View.VISIBLE else View.GONE
             put(this, getString(if (source?.page != null) R.string.read_text else R.string.open_link))
         }
         findViewById<View>(R.id.message).visibility = if (ready) View.GONE else View.VISIBLE
         list.visibility = if (ready) View.VISIBLE else View.GONE
         findViewById<View>(R.id.panel).visibility = if (ready) View.VISIBLE else View.GONE
-        waiting.waiting(state is Reader.State.Opening || (state == Reader.State.Preparing && Reader.fileRequest))
+        waiting.waiting((state == Reader.State.Preparing && Reader.fileRequest))
         val message = findViewById<TextView>(R.id.message_text)
         val again = findViewById<TextView>(R.id.again)
         again.setText(if (Reader.fileRequest) R.string.open_book else R.string.again)
@@ -248,10 +248,9 @@ open class ReadActivity : Activity(), Reader.Watcher {
         about.setTextColor(getColor(if (canSeek) R.color.accent else R.color.muted))
         title.visibility = if (ready || state == Reader.State.Empty) View.VISIBLE else View.GONE
         about.visibility = if (ready) View.VISIBLE else View.GONE
-        waiting.visibility = if (state == Reader.State.Preparing || state is Reader.State.Opening) View.VISIBLE else View.GONE
+        waiting.visibility = if (state == Reader.State.Preparing) View.VISIBLE else View.GONE
         when (state) {
             Reader.State.Preparing -> { put(message, if (Reader.fileRequest) getString(R.string.opening_book) else ""); title.text = ""; about.text = "" }
-            is Reader.State.Opening -> { put(message, getString(R.string.opening, state.host)); title.text = ""; about.text = "" }
             is Reader.State.Failed -> { put(message, state.message); title.text = ""; about.text = ""; again.visibility = if (state.again || Reader.fileRequest) View.VISIBLE else View.GONE }
             Reader.State.Empty -> { put(message, getString(R.string.page_body)); title.text = getString(R.string.page_title); about.text = "" }
             Reader.State.Ready -> {

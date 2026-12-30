@@ -53,6 +53,6 @@ class PageTest {
     }
     @Test fun onlyWebPages() {
         for (x in listOf("file:///data/data/com.kantiai.voice/files/a", "content://x/y", "ftp://example.com/", "javascript:alert(1)"))
-            try { Page.load(x); fail(x) } catch (e: PageProblem) { }
+            assertNull(Page.linkIn(x))
     }
 }

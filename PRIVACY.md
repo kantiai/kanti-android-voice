@@ -14,11 +14,11 @@ Kanti keeps the last shared text you read and your place on your phone so you ca
 
 ## When Kanti goes online
 
-**Pages.** From version 1.0.2, if you share a web address by itself or below a short title, Kanti opens the page. If you share a note with links in the text, Kanti reads the note first. It opens a link only when you choose it. Earlier versions can open a link in a short note automatically. The site receives the address you open, including any search terms in it. It sees your internet address and the name KantiVoice. The app can follow redirects. It sends no cookies and does not sign in.
+**Shared links.** In version 1.1.0, Kanti speaks shared addresses locally. To hear an article, select and share its text. Older versions can fetch pages from the site you share. The site then sees the requested address, your internet address and the name KantiVoice.
 
 **Voice updates.** From version 1.0.2, Kanti checks for updates at most once a day when you use the app or the system voice. It can download a new version of the voice over a wireless or mobile connection. The update server at kantiai.com sees your internet address and the name KantiVoice. These requests include no reading text, speech, cookies or device identifiers. Kanti checks the signature and tests the voice on your phone before using it.
 
-The app uses internet access for pages and voice updates. A playback service and a wake lock let it read with the screen off.
+The app uses internet access only for voice updates in version 1.1.0. A playback service and a wake lock let it read with the screen off.
 
 There are no ads, analytics, crash reports or accounts.
 
