@@ -15,13 +15,13 @@ Follow the highlighted sentence or tap a sentence to start there. Change the spe
 
 Select text in other apps and choose "Read with Kanti" where available. You can also choose Kanti Voice as your Android text-to-speech engine.
 
-Speech runs on your phone. Kanti goes online only to open pages you share or choose and to check for and download voice updates.
+Speech runs on your phone. Kanti goes online only to open pages you share or choose, check for voice updates at most once a day when you open the app, and download a new voice when you tap Update.
 
 Free and open source. No account, ads or tracking.
 https://github.com/kantiai/kanti-android-voice
 
-## What is new in 1.1.0
-Listen to English books and PDFs offline. Jump to a page or chapter, set a sleep timer and come back to the same sentence. To hear a web article, tap Share in your browser and choose "Read aloud with Kanti". Your book keeps its place.
+## What is new in 1.1.1
+Kanti now asks before downloading a voice update. Tap Update to install a new voice or Not now to keep your current voice and install later from voice settings. After updating, you can go back to the previous voice offline.
 
 ## Category and tags
 Tools, Text to speech, Accessibility

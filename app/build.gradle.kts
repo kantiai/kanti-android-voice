@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// A store key is never part of this repository. Without keystore.properties the release build is signed with the debug key.
+// A store key is never part of this repository. Without keystore.properties the release build is unsigned.
 val keyFile = rootProject.file("keystore.properties")
 val key = Properties().apply { if (keyFile.exists()) keyFile.inputStream().use(::load) }
 
@@ -18,8 +18,8 @@ android {
         applicationId = "com.kantiai.voice"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.0"
+        versionCode = 5
+        versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=none", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON") } }
@@ -36,8 +36,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            isCrunchPngs = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("store") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("store")
         }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }

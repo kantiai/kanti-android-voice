@@ -1,0 +1,1 @@
+Kanti now asks before downloading a voice update. Tap Update to install a new voice or Not now to keep your current voice and install later from voice settings. After updating, you can go back to the previous voice offline.

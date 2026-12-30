@@ -14,7 +14,7 @@ No account, no ads, no tracking. The app needs Android 8.0 or newer.
 
 ## Use it
 
-1. Install it from [Google Play](https://play.google.com/store/apps/details?id=com.kantiai.voice). Or download `KantiVoice-1.1.0.apk` from [Releases](https://github.com/kantiai/kanti-android-voice/releases/latest). Then open it.
+1. Install it from [Google Play](https://play.google.com/store/apps/details?id=com.kantiai.voice). Or download `KantiVoice-1.1.1.apk` from [Releases](https://github.com/kantiai/kanti-android-voice/releases/latest). Then open it.
 2. Tap **Open a PDF or book** and choose a file. Kanti starts reading at your last sentence. Tap a sentence to jump. Tap the title to choose a page or chapter, or the moon for a sleep timer. **Continue reading** returns to the last book even after you share a web page.
 3. In a browser, tap **Share** and choose **Read aloud with Kanti**. Kanti needs a connection to open the article. The speech runs on your phone.
 4. To use Kanti as your phone’s voice, tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
@@ -28,7 +28,7 @@ You need JDK 17, the Android SDK (platform 36), NDK 27.1.12297006 and CMake 3.22
 ./gradlew :app:bundleRelease        # the bundle for Google Play
 ```
 
-The release build is signed with your debug key. To use your own key, add a `keystore.properties` file next to this one with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
+The release build is unsigned unless `keystore.properties` is present. To sign with your own key, add a `keystore.properties` file next to this one with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
 
 The public key for voice updates is in `app/src/main/assets/voice.der`. The bundled voice works offline. Never put the signing key in the app.
 
@@ -52,7 +52,7 @@ The phone tests make 50 sentences with Tiny and compare every sample with the re
 | `Epub.kt`, `BookText.kt` | Follow EPUB spine and chapter targets. Stream text without executing scripts or loading links. |
 | `Pdf.kt`, `PdfLayout.kt` | Read glyph positions with PdfBox-Android and order text by column. |
 | `Player.kt` | Makes the next lines while the current one plays, so there is no wait between sentences. |
-| `VoiceIndex.kt`, `VoiceStore.kt`, `VoiceUpdates.kt` | Check a signed voice index at most once a day, try a new voice separately and keep the previous one. |
+| `VoiceIndex.kt`, `VoiceStore.kt`, `VoiceUpdates.kt` | Check a signed voice index at most once a day in the app, ask before downloading a new voice, try it separately and keep the previous one for rollback. |
 | `VoiceService.kt` | Kanti as a voice of the phone. |
 | `Page.kt`, `Reader.kt`, `ReadingService.kt` | Load one shared page, keep its article, and read it with the screen off. |
 
@@ -66,7 +66,7 @@ The phone tests make 50 sentences with Tiny and compare every sample with the re
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Pages you open and voice updates use the internet. Kanti checks for updates at most once a day when you use the app or system voice. Speech stays on your phone.
+See [PRIVACY.md](PRIVACY.md). Pages you open and voice updates use the internet. Kanti checks for voice updates at most once a day when you open the app, never from the system voice service, and downloads a new voice only when you tap Update. Speech stays on your phone.
 
 ## Licence
 
