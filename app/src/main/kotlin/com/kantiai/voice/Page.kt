@@ -47,7 +47,7 @@ object Page {
 
     private fun webAddress(raw: String): String? {
         val link = bare(raw)
-        if (link.length > 8192 || '\\' in link || link.any { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) return null
+        if ('\\' in link || link.any { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) return null
         val url = try { URL(link) } catch (_: IOException) { return null }
         if (url.host.isBlank() || url.userInfo != null || url.port > 65535) return null
         return link

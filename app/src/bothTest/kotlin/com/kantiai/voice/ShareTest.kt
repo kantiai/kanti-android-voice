@@ -61,6 +61,19 @@ class ShareTest {
         val note = "See file:///a content://x javascript:alert(1) https://user@example.org https://?bad $link"
         assertEquals(listOf(link), Page.linksIn(note))
     }
+    @Test fun aLongAddressStillFollowsTheEntryRoute() {
+        val address = (link + "?q=").padEnd(100000, 'a')
+        val selected = Incoming.selected(address)
+        assertNull(selected.page)
+        assertEquals(address, selected.text)
+        val share = Incoming.shared(address, null)
+        assertEquals(address, share.page)
+        assertEquals(listOf(address), share.links)
+        val note = Incoming.shared("Read $address later.", null)
+        assertNull(note.page)
+        assertEquals(address, note.links.single())
+    }
+
     @Test fun adjacentLinksAreNotOnePage() {
         val other = "https://example.org/news"
         for (separator in listOf(",", ";", " ", "\n", "\u00a0")) {
