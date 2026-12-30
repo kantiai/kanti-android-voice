@@ -30,9 +30,25 @@ object Page {
 
     /** The link in shared text, when the text is only a link with perhaps a title. Otherwise null, and the text itself is read. */
     fun linkIn(shared: String): String? {
-        val links = LINK.findAll(shared).map { it.value.trimEnd('.', ',', ')', ']', '\'', ';', '!') }.distinct().toList()
+        val links = LINK.findAll(shared).map { bare(it.value) }.distinct().toList()
         if (links.size != 1) return null
         return links[0].takeIf { shared.length - it.length < 200 }
+    }
+
+    /** Drops the punctuation of the sentence around a link. A closing bracket stays when the link itself opens it: /wiki/Mercury_(planet). */
+    private fun bare(link: String): String {
+        var s = link
+        while (s.isNotEmpty()) {
+            val last = s.last()
+            val drop = when (last) {
+                ')' -> s.count { it == ')' } > s.count { it == '(' }
+                ']' -> s.count { it == ']' } > s.count { it == '[' }
+                else -> last in ".,';!"
+            }
+            if (!drop) break
+            s = s.dropLast(1)
+        }
+        return s
     }
 
     fun load(link: String): Reading {

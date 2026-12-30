@@ -39,6 +39,16 @@ class PageTest {
         assertNull(Page.linkIn("$long https://example.com/a"))
         assertNull(Page.linkIn("https://a.com https://b.com"))
     }
+    @Test fun linksWithBrackets() {
+        val wiki = "https://en.wikipedia.org/wiki/"
+        for (x in listOf("Mercury_(planet)", "Dune_(novel)", "Python_(programming_language)", "Mercury_%28planet%29", "A_(b_(c))", "Earth")) {
+            assertEquals(wiki + x, Page.linkIn(wiki + x))
+            assertEquals(wiki + x, Page.linkIn("A fine title\n$wiki$x"))
+            assertEquals(wiki + x, Page.linkIn("Read this ($wiki$x)."))
+            assertEquals(wiki + x, Page.linkIn("Read this [$wiki$x]!"))
+        }
+        assertEquals("https://example.com/a", Page.linkIn("https://example.com/a),"))
+    }
     @Test fun onlyWebPages() {
         for (x in listOf("file:///data/data/com.kantiai.voice/files/a", "content://x/y", "ftp://example.com/", "javascript:alert(1)"))
             try { Page.load(x); fail(x) } catch (e: PageProblem) { }
