@@ -82,10 +82,12 @@ class VoiceService : TextToSpeechService() {
         val maker = thread(name = "kanti-make") {
             try {
                 var quick = true
-                for (i in script.sentences.indices) for (line in script.lines(i, if (quick) Engine.firstLine() else Script.LONG)) {
-                    if (over()) return@thread
-                    put(Sound(line, Engine.say(line.say, mine) ?: return@thread))
-                    quick = false
+                for (i in script.sentences.indices) Engine.sentence {
+                    for (line in script.lines(i, if (quick) Engine.firstLine() else Script.LONG)) {
+                        if (over()) return@thread
+                        put(Sound(line, Engine.say(line.say, mine) ?: return@thread))
+                        quick = false
+                    }
                 }
                 put(END)
             } catch (e: Exception) { put(e) }

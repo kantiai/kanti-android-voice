@@ -17,6 +17,9 @@
 #define SEED 0x5EED1234u        /* the seed of the reference samples */
 #define FN(ret, name) JNIEXPORT ret JNICALL Java_com_kantiai_voice_Engine_##name
 
+int second_load(const void *, size_t);
+int second_say(const char *, uint32_t, kt_sink, void *);
+
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static atomic_long g_stopped;
 static long g_job;
@@ -55,7 +58,7 @@ FN(void, load)(JNIEnv *env, jclass c) {
 
 /* UTF-8 with a zero at the end. Returns 24 kHz samples, an empty array when there is nothing
  * to say, or null when the sentence was stopped. */
-FN(jshortArray, make)(JNIEnv *env, jclass c, jbyteArray text, jlong job) {
+FN(jshortArray, make)(JNIEnv *env, jclass c, jbyteArray text, jlong job, jboolean second) {
     (void)c;
     const jsize n = (*env)->GetArrayLength(env, text);
     char *s = malloc((size_t)n + 1);
@@ -67,13 +70,47 @@ FN(jshortArray, make)(JNIEnv *env, jclass c, jbyteArray text, jlong job) {
     const int left = setjmp(g_leave);
     if (!left) {
         kanti_poll();
-        if (g_ready) kt_say(s, SEED, sink, NULL);
+        if (g_ready) (second ? second_say : kt_say)(s, SEED, sink, NULL);
     }
     g_job = 0;
     if (!left && g_ready && (out = (*env)->NewShortArray(env, (jsize)g_out.n)) != NULL && g_out.n)
         (*env)->SetShortArrayRegion(env, out, 0, (jsize)g_out.n, g_out.p);
     pthread_mutex_unlock(&g_lock);
     free(s);
+    return out;
+}
+
+/* No g_lock here. Kotlin serializes writers and holds a read lease across
+ * all the lines of a sentence. The updater never writes the speaking bank. */
+FN(jboolean, prepare)(JNIEnv *env, jclass c, jbyteArray file, jboolean second) {
+    (void)c;
+    jsize n = file ? (*env)->GetArrayLength(env, file) : 0;
+    jbyte *p = file ? (*env)->GetByteArrayElements(env, file, NULL) : NULL;
+    if (file && !p) return JNI_FALSE;
+    int result = (second ? second_load : kt_load)(p, (size_t)n);
+    if (p) (*env)->ReleaseByteArrayElements(env, file, p, JNI_ABORT);
+    return result == 0;
+}
+
+#define TRIAL_MAX (24000 * 10)
+static void collect(const int16_t *p, int n, void *user) {
+    pcm_t *buf = user;
+    if (buf->n + (size_t)n <= buf->cap)
+        memcpy(buf->p + buf->n, p, (size_t)n * sizeof *p);
+    buf->n += (size_t)n;
+}
+
+FN(jbyteArray, trial)(JNIEnv *env, jclass c, jboolean second) {
+    (void)c;
+    pcm_t buf = {malloc(TRIAL_MAX * sizeof(int16_t)), 0, TRIAL_MAX};
+    if (!buf.p) return NULL;
+    int n = (second ? second_say : kt_say)("Hello, Kanti.", 1, collect, &buf);
+    jbyteArray out = NULL;
+    if (n > 0 && (size_t)n == buf.n && buf.n <= buf.cap) {
+        out = (*env)->NewByteArray(env, 2*n);
+        if (out) (*env)->SetByteArrayRegion(env, out, 0, 2*n, (jbyte *)buf.p);
+    }
+    free(buf.p);
     return out;
 }
 

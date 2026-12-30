@@ -90,7 +90,7 @@ class Player(private val listener: Listener) {
 
         private fun make() {
             var quick = true
-            for (i in from until script.sentences.size) {
+            for (i in from until script.sentences.size) Engine.sentence {
                 for (line in script.lines(i, if (quick) Engine.firstLine() else Script.LONG)) {
                     if (gone) return
                     put(Sound(line, Engine.say(line.say, ticket) ?: return))

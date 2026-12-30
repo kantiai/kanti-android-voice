@@ -95,6 +95,12 @@ static COLD void unpack_all(void) {
 }
 #endif
 
+#ifdef KT_LOAD
+#include "kt_load.inc"
+#else
+#define KT_PITCH 200.0f
+#endif
+
 /* ---- matrix products */
 typedef struct { int8_t xq[KW * EMAX], row[8 * EMAX + 128]; float sx[KW]; } kt_wk __attribute__((aligned(16)));      /* scratch of one core; the vector unit wants 16-byte places */
 static kt_wk g_wk;
@@ -189,7 +195,9 @@ COLD static int push(const kt_stack *S, kt_run *R, float *x, int J, int D, int t
 static int16_t r_sh[2048], r_sn[2048]; static float g_ola[WIN], g_aH[2][NB], g_aN[2][NB], g_ph[2][NB], g_Y[4][NB], g_S[4][NB];
 #define SRC 4096.0f             /* fixed point of the two source rings */
 typedef struct { uint32_t ph, rs; int src, T, n, done; int16_t K, rest; float rK; kt_sink out; void *user; } kt_syn;
+#ifndef KT_LOAD
 #define KT_REST 7               /* the last 56 ms after a mark such as . or , are silence: the voice is quiet by then, and would let a faint puff of noise rise at the very edge */
+#endif
 static int mark(int v) { return v >= ESP_PH_EXCL && v <= ESP_PH_QUEST; }
 static kt_syn Q; static float hz[256]; static uint8_t vu[256];                       /* pitch and voicing of the frames (ring) */
 typedef struct { int j, n, last; float C[(KW + 1) * KT_NC]; } kt_job;
@@ -300,10 +308,17 @@ void kt_init(void) { static int ready; if (!ready) {
 #ifndef KT_TABLES
     unpack_all();
 #endif
+#ifdef KT_LOAD
+    voice_defaults();
+#endif
     tables(); ready = 1; } }
 COLD int kt_ids(const uint8_t *ids, int L, uint32_t seed, kt_sink out, void *user) {
     static uint8_t dur[KT_MAX_TOK]; static float xa[KW * (KT_DP + 4)], za[KW * MX(KT_DA, KT_DP + 4)], xd[KW * KT_DD], f[(KW + 1) * NF], g[KW * NF], C[KW * KT_NC], qa[(KT_F / 2 + 3) * KT_DA], lr[64]; static uint8_t vr[64]; static kt_job job[2];
     kt_init(); if (L < 2 || L > KT_MAX_TOK) return -1;
+#ifdef KT_LOAD
+    if (!ids || !out) return -1;
+    for (int i = 0; i < L; i++) if (ids[i] >= 53) return -1;
+#endif
 #ifdef KT_DUMP
     { float t[KT_MAX_TOK]; for (int i = 0; i < L; i++) t[i] = ids[i]; kt_dump("ids", L, t, L); }
 #endif
@@ -333,7 +348,7 @@ COLD int kt_ids(const uint8_t *ids, int L, uint32_t seed, kt_sink out, void *use
         for (int k = 0; k < 2 * na; k++) {
             const int t = 2 * a_out + k; float *v = f + (1 + nn) * NF, lf = lr[t & 63]; const int on = vr[t & 63]; nn++;
             if (on) { static const uint8_t K5[5] = {1, 3, 4, 3, 1}; float a = 0.0f, b = 0.0f; for (int q = -2; q <= 2; q++) if (t + q >= 0 && t + q < T && vr[(t + q) & 63]) { a += (float)K5[q + 2] * lr[(t + q) & 63]; b += (float)K5[q + 2]; } lf = a * f_recip(b); }
-            hz[t & 255] = 200.0f * f_exp(lf * 0.693147182f); vu[t & 255] = (uint8_t)on; memcpy(v, qa + (k >> 1) * KT_DA, KT_DA * sizeof(float)); v[KT_DA] = k & 1 ? 1.0f : -1.0f; v[KT_DA + 1] = (float)on;
+            hz[t & 255] = KT_PITCH * f_exp(lf * 0.693147182f); vu[t & 255] = (uint8_t)on; memcpy(v, qa + (k >> 1) * KT_DA, KT_DA * sizeof(float)); v[KT_DA] = k & 1 ? 1.0f : -1.0f; v[KT_DA + 1] = (float)on;
             for (int w = 0; w < KT_NW / 2; w++) { float s = 0.0f, c = 0.0f; if (on) f_sincos(lf * (float)(w + 1) * 1.57079633f, &s, &c); v[KT_DA + 2 + w] = s; v[KT_DA + 2 + KT_NW / 2 + w] = c; }
         }
         if (nn) {

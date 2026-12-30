@@ -19,13 +19,48 @@ object Engine {
         ready = true
     }
 
+    // The update worker uses the idle instance. Readers never wait for an
+    // update, including a trial or another process doing network I/O.
+    private val gate = Object()
+    private var readers = 0
+    private var second = false
+    @Volatile var version = BUILTIN
+        private set
+
+    internal inline fun <T> sentence(block: () -> T): T {
+        begin()
+        try { return block() } finally { end() }
+    }
+
+    internal fun begin() = synchronized(gate) { readers++ }
+    internal fun end() = synchronized(gate) {
+        if (--readers == 0) gate.notifyAll()
+    }
+
+    // Only the single update worker calls these two methods.
+    internal fun stage(file: ByteArray?, expected: String? = null) {
+        open()
+        check(prepare(file, !second)) { "native loader rejected voice" }
+        if (expected != null) {
+            val pcm = trial(!second) ?: error("native trial failed")
+            check(sha256(pcm) == expected) { "trial sample mismatch" }
+        }
+    }
+
+    internal fun activate(number: Int) = synchronized(gate) {
+        while (readers > 0) gate.wait()
+        second = !second
+        version = number
+        pace = 0f
+    }
+
     /** A number for one sentence or a group of sentences. A later number is not touched when an earlier one is stopped. */
     fun ticket(): Long = jobs.incrementAndGet()
 
     /** Samples exactly as the engine makes them, or null when [ticket] was stopped. */
     fun raw(words: String, ticket: Long): ShortArray? {
         val began = System.nanoTime()
-        val pcm = make(words.toByteArray(), ticket) ?: return null
+        val pcm = sentence { make(words.toByteArray(), ticket, second) } ?: return null
         if (pcm.size > RATE / 2) {
             val now = pcm.size.toFloat() / RATE / ((System.nanoTime() - began) / 1e9f)
             pace = if (pace == 0f) now else pace * 0.7f + now * 0.3f
@@ -76,7 +111,9 @@ object Engine {
 
     // Not "internal": Kotlin gives internal functions another name and the C side would not be found.
     @JvmStatic private external fun load()
-    @JvmStatic private external fun make(text: ByteArray, job: Long): ShortArray?
+    @JvmStatic private external fun make(text: ByteArray, job: Long, second: Boolean): ShortArray?
+    @JvmStatic private external fun prepare(file: ByteArray?, second: Boolean): Boolean
+    @JvmStatic private external fun trial(second: Boolean): ByteArray?
     @JvmStatic private external fun halt(job: Long)
     @JvmStatic external fun sonicOpen(rate: Int): Long
     @JvmStatic external fun sonicClose(stream: Long)

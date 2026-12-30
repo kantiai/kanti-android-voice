@@ -1,6 +1,12 @@
 #ifndef KT_H
 #define KT_H
 #include <stdint.h>
+#ifdef KT_LOAD
+#include <stddef.h>
+/* Serialized with synthesis. Copies a complete KTV file, returns zero on
+ * success or a negative error without switching. NULL,0 restores ROM. */
+int kt_load(const void *data, size_t n);
+#endif
 /* Kanti Tiny voice engine 2 (24 kHz, text to PCM), pure C99, no malloc. Build with -DKT_WEIGHTS='"kt_weights.h"' -ffp-contract=off.
  * -DKT_PIE : ESP32-S3 vector unit.  -DKT_PIE_P4 : ESP32-P4 vector unit.  -DKT_DUAL : sound synthesis runs as jobs on a second core; the platform supplies kt_fork / kt_join. */
 #define KT_VERSION "1.0.1"

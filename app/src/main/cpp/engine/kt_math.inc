@@ -2,8 +2,19 @@
 static float f_abs(float x) { return x < 0 ? -x : x; }
 static float f_rsqrt(float x) { union { float f; uint32_t u; } v; v.f = x; v.u = 0x5F3759DFu - (v.u >> 1); float y = v.f, h = 0.5f * x; for (int i = 0; i < 3; i++) y = y * (1.5f - h * y * y); return y; }
 static float f_recip(float x) { union { float f; uint32_t u; } v; v.f = x; v.u = 0x7EF311C7u - v.u; float y = v.f; for (int i = 0; i < 3; i++) y = y * (2.0f - x * y); return y; }
-static int f_round(float x) { union { float f; int32_t i; } v; v.f = x + 12582912.0f; return v.i - 0x4B400000; }      /* |x| < 2^22, ties to even */
+static int f_round(float x) {
+#ifdef KT_LOAD
+    /* Arbitrary coefficients can drive intermediates beyond the domain of
+     * the bit trick, including infinities and NaNs. */
+    if (!(x > -4194304.0f)) return -4194304;
+    if (x >= 4194304.0f) return 4194304;
+#endif
+    union { float f; int32_t i; } v; v.f = x + 12582912.0f; return v.i - 0x4B400000; }      /* |x| < 2^22, ties to even */
 static inline float f_exp(float x) {              /* relative error 4e-6 */
+#ifdef KT_LOAD
+    if (!(x > -80.0f)) return 0;
+    if (x > 80.0f) x = 80.0f;
+#endif
     const float kf = x * 1.44269504f; const int k = f_round(kf); const float r = (kf - (float)k) * 0.693147182f;
     const float p = 1.0f + r * (1.0f + r * (0.5f + r * (0.166666672f + r * (0.0416666679f + r * 0.00833333377f)))); union { float f; uint32_t u; } v; v.u = (uint32_t)(k + 127) << 23; return p * v.f;
 }
@@ -17,7 +28,12 @@ static inline float s32(uint32_t p) { const float *t = g_sin + (p >> 22); const 
 static void f_sincos(float x, float *s, float *c) { const int32_t p = f_round(x * 10430.3784f); *s = s32((uint32_t)p << 16); *c = s32(((uint32_t)p << 16) + 0x40000000u); }   /* angle in steps of 1/65536 cycle, |x| < 400 */
 #define GELU_N 768      /* GELU (tanh form) on [-6, 6], steps of 1/64, linear between */
 static float g_gelu[GELU_N + 1], g_win[WIN];
-static inline float f_gelu(float u) { if (u >= 6.0f) return u; if (u <= -6.0f) return 0.0f; const float t = (u + 6.0f) * 64.0f; const int i = (int)t; const float a = g_gelu[i]; return a + (t - (float)i) * (g_gelu[i + 1] - a); }
+static inline float f_gelu(float u) { if (u >= 6.0f) return u; if (u <= -6.0f) return 0.0f; const float t = (u + 6.0f) * 64.0f;
+#ifdef KT_LOAD
+    if (!(t >= 0.0f)) return 0;
+    if (t >= GELU_N) return g_gelu[GELU_N];
+#endif
+    const int i = (int)t; const float a = g_gelu[i]; return a + (t - (float)i) * (g_gelu[i + 1] - a); }
 static void tables(void) {
     for (int i = 0; i <= 256; i++) { const float x = (float)i * 0.00613592315f, y = x * x; const float s = x * (1.0f + y * (-0.166666672f + y * (0.00833333377f + y * (-0.000198412701f + y * 2.75573188e-6f)))); g_sin[i] = g_sin[1024 + i] = s; g_sin[512 - i] = s; g_sin[512 + i] = -s; if (i) g_sin[1024 - i] = -s; }
     g_sin[1024] = 0.0f;
