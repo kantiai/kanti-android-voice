@@ -161,7 +161,8 @@ object Reader : Player.Listener {
         playing = true
         state = State.Ready                                  // a newer page may have failed to open: this one is still here
         try {
-            app.startForegroundService(Intent(app, ReadingService::class.java))
+            val service = Intent(app, ReadingService::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 26) app.startForegroundService(service) else app.startService(service)
         } catch (e: IllegalStateException) {
             return onError(e)
         }

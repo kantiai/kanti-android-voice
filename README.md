@@ -7,7 +7,7 @@ A free, open source English voice for Android. It speaks on the phone, with no c
 - **Share a note.** Hear the words first. Tap *Open linked page* to choose a link. A web address on its own or on a separate line below a short title opens as a page. Tap *Read shared text* to hear the original words instead.
 - **Read a page aloud.** In your browser, tap Share, then *Read aloud with Kanti*. It finds the article, marks the sentence you hear and keeps reading with the screen off. Pause and skip on the lock screen.
 
-No account, no ads, no tracking. The app needs Android 8 or newer.
+No account, no ads, no tracking. The app needs Android 7 or newer.
 
 ![Kanti Voice, the reader and lock screen controls](store/screens.png)
 

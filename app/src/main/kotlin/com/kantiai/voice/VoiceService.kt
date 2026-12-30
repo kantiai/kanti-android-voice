@@ -119,7 +119,7 @@ class VoiceService : TextToSpeechService() {
                 val sound = next as Sound
                 if (sound.line.sentence != heard) {              // lets a reader app mark the sentence that is heard
                     heard = sound.line.sentence
-                    script.sentences[heard].let { out.rangeStart(written, it.start, it.end) }
+                    if (android.os.Build.VERSION.SDK_INT >= 26) script.sentences[heard].let { out.rangeStart(written, it.start, it.end) }
                 }
                 // Only a short silence behind the last sentence: the app that asked decides what comes next.
                 val last = heard == script.sentences.lastIndex && sound.line.pause != Script.CLAUSE

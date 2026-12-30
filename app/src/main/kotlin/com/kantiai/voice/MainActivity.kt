@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.database.ContentObserver
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
@@ -32,7 +31,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
     private lateinit var say: ImageButton
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val focus by lazy {
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(Player.SPEECH).setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(::onFocus, main).build()
+        Focus(audio, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, ::onFocus)
     }
     private val chosen = object : ContentObserver(main) { override fun onChange(self: Boolean) = showSystem() }
 
@@ -87,7 +86,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         if (script.sentences.isEmpty()) { words.requestFocus(); getSystemService(InputMethodManager::class.java).showSoftInput(words, 0); return }
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(words.windowToken, 0)
         Reader.pause()
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        if (!focus.take()) return
         val mine = ++asked
         waiting = true; held = false; button()
         thread(name = "kanti-open") {
@@ -100,7 +99,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
             }
         }
     }
-    private fun hush() { asked++; waiting = false; held = false; player.stop(); audio.abandonAudioFocusRequest(focus); button() }
+    private fun hush() { asked++; waiting = false; held = false; player.stop(); focus.drop(); button() }
     private fun button() {
         val on = player.active || waiting
         say.setImageResource(if (on) R.drawable.ic_stop else R.drawable.ic_play)
@@ -108,7 +107,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
     }
     override fun onSentence(index: Int) {}
     override fun onLevel(level: Float) = bars.level(level)
-    override fun onEnd() { audio.abandonAudioFocusRequest(focus); button() }
+    override fun onEnd() { focus.drop(); button() }
     override fun onError(problem: Exception) {
         Log.e("Kanti", "Could not speak", problem)
         Toast.makeText(this, R.string.no_sound, Toast.LENGTH_LONG).show(); button()

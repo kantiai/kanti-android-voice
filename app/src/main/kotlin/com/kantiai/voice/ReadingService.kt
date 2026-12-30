@@ -13,7 +13,6 @@ import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -28,7 +27,7 @@ import android.os.PowerManager
 class ReadingService : Service(), Reader.Watcher {
     private lateinit var session: MediaSession
     private lateinit var audio: AudioManager
-    private lateinit var focus: AudioFocusRequest
+    private lateinit var focus: Focus
     private lateinit var awake: PowerManager.WakeLock
     private val main = Handler(Looper.getMainLooper())
     private var hasFocus = false
@@ -49,10 +48,9 @@ class ReadingService : Service(), Reader.Watcher {
         super.onCreate()
         Reader.attach(this)
         audio = getSystemService(AudioManager::class.java)
-        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(Player.SPEECH).setWillPauseWhenDucked(true)
-            .setOnAudioFocusChangeListener(::onFocus, main).build()
+        focus = Focus(audio, AudioManager.AUDIOFOCUS_GAIN, ::onFocus)
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kanti:reading").apply { setReferenceCounted(false) }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
+        if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         session = MediaSession(this, "Kanti").apply {
             setCallback(object : MediaSession.Callback() {
@@ -80,13 +78,13 @@ class ReadingService : Service(), Reader.Watcher {
         if (Reader.playing) {
             goOn = false
             if (!hasFocus) {
-                hasFocus = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                hasFocus = focus.take()
                 if (!hasFocus) return Reader.pause()        // a phone call is on
             }
             if (!awake.isHeld) awake.acquire(4 * 60 * 60 * 1000L)
         } else {
             if (awake.isHeld) awake.release()
-            if (hasFocus && !goOn) { audio.abandonAudioFocusRequest(focus); hasFocus = false }
+            if (hasFocus && !goOn) { focus.drop(); hasFocus = false }
             // Finished or left paused: after ten minutes the notification goes away. The place in the text is kept.
             main.postDelayed(rest, if (Reader.finished || Reader.state != Reader.State.Ready) 1000 else 10 * 60 * 1000L)
         }
@@ -133,7 +131,8 @@ class ReadingService : Service(), Reader.Watcher {
 
     private fun notification(): Notification {
         val r = Reader.reading
-        return Notification.Builder(this, CHANNEL)
+        @Suppress("DEPRECATION")
+        return (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this))
             .setSmallIcon(R.drawable.ic_notification).setLargeIcon(cover()).setColor(getColor(R.color.accent))
             .setContentTitle(r?.title ?: getString(R.string.app_name)).setContentText(r?.source ?: "")
             .setContentIntent(open()).setOngoing(Reader.playing).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -151,7 +150,7 @@ class ReadingService : Service(), Reader.Watcher {
         Reader.unwatch(this)
         Reader.quiet()
         unregisterReceiver(unplugged)
-        if (hasFocus) audio.abandonAudioFocusRequest(focus)
+        if (hasFocus) focus.drop()
         if (awake.isHeld) awake.release()
         session.release()
         super.onDestroy()

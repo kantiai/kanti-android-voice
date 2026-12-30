@@ -28,7 +28,8 @@ class BarsView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private var speaking = false
     private var last = 0L
     private var waiting = false
-    private val still get() = !ValueAnimator.areAnimatorsEnabled()
+    private val still get() = if (Build.VERSION.SDK_INT >= 26) !ValueAnimator.areAnimatorsEnabled() else
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
     init { for (i in now.indices) now[i] = rest(i) }
 

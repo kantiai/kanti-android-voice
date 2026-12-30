@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
 <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:fillViewport="true">
-  <com.kantiai.voice.Column android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="28dp">
+  <com.kantiai.voice.Column android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingBottom="28dp">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="60dp">
       <ImageView android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/mark_plate" android:src="@drawable/mark" android:importantForAccessibility="no"/>
@@ -36,7 +36,7 @@
     <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">
       <TextView style="@style/Display" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/page_title" android:textSize="21sp"/>
       <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/page_body"/>
-      <LinearLayout android:id="@+id/go_on" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/row" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:minHeight="64dp" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+      <LinearLayout android:id="@+id/go_on" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/row" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:minHeight="64dp" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="12dp" android:paddingBottom="12dp">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
           <TextView android:id="@+id/go_on_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="@font/plex_semibold" android:maxLines="2" android:textColor="@color/ink" android:textSize="16sp"/>
           <TextView android:id="@+id/go_on_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/muted" android:textSize="14sp"/>
@@ -45,8 +45,8 @@
       </LinearLayout>
     </LinearLayout>
 
-    <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:paddingHorizontal="4dp" android:text="@string/promise" android:textColor="@color/muted" android:textSize="15sp"/>
-    <Button style="@style/ButtonQuiet" android:id="@+id/licences" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/link" android:paddingHorizontal="4dp" android:text="@string/licences" android:textSize="15sp"/>
+    <TextView style="@style/Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:text="@string/promise" android:textColor="@color/muted" android:textSize="15sp"/>
+    <Button style="@style/ButtonQuiet" android:id="@+id/licences" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/link" android:paddingLeft="4dp" android:paddingRight="4dp" android:text="@string/licences" android:textSize="15sp"/>
   </com.kantiai.voice.Column>
 </ScrollView>
 </FrameLayout>

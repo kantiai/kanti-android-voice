@@ -6,7 +6,7 @@ import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 internal const val BUILTIN = 10001
 internal const val KTV_BYTES = 238424
@@ -39,6 +39,7 @@ internal data class VoiceFile(val version: Int, val lang: String, val format: In
     }
 }
 
+@OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
 internal data class VoiceIndex(val issue: Int, val digest: String, val tiny: VoiceFile?) {
     fun checkIssue(highest: Int, savedDigest: String) {
         require(issue > highest || issue == highest && digest == savedDigest) { "replayed or conflicting index" }
@@ -56,8 +57,8 @@ internal data class VoiceIndex(val issue: Int, val digest: String, val tiny: Voi
         fun verify(data: ByteArray, publicKey: ByteArray): VoiceIndex {
             require(data.size <= INDEX_LIMIT) { "oversize index" }
             val parts = outer.matchEntire(String(data, Charsets.US_ASCII))?.groupValues ?: error("invalid envelope")
-            val payload = Base64.getDecoder().decode(parts[1])
-            val signature = Base64.getDecoder().decode(parts[2])
+            val payload = Base64.Default.decode(parts[1])
+            val signature = Base64.Default.decode(parts[2])
             val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(publicKey))
             val verifier = Signature.getInstance("SHA256withECDSA")
             verifier.initVerify(key)

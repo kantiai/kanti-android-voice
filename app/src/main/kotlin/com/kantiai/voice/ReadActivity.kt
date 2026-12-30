@@ -215,7 +215,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
                 list.post {
                     if (shown === current && Reader.reading === current) place(at, space, false)
                 }
-            } else place(at, space, !first && ValueAnimator.areAnimatorsEnabled())
+            } else place(at, space, !first && android.os.Build.VERSION.SDK_INT >= 26 && ValueAnimator.areAnimatorsEnabled())
         }
     }
     private fun place(at: Int, space: Int, smooth: Boolean) {
@@ -243,7 +243,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
             val from = script.sentences[range.first].start
             val text = SpannableString(script.text.substring(from, script.sentences[range.last].end).replace('\n', ' '))
             val head = script.sentences[range.last].after == Break.HEADING
-            row.typeface = resources.getFont(if (head) R.font.bricolage else R.font.plex)
+            if (android.os.Build.VERSION.SDK_INT >= 26) row.typeface = resources.getFont(if (head) R.font.bricolage else R.font.plex)
             row.textSize = if (head) 23f else 19f
             if (marked in range) {
                 val s = script.sentences[marked]
