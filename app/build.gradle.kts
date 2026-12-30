@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.kantiai.voice"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 4
         versionName = "1.1.0"

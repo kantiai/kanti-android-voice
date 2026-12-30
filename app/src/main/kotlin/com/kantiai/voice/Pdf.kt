@@ -1,11 +1,13 @@
 package com.kantiai.voice
 
 import android.content.Context
+import com.kantiai.voice.text.Script
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
@@ -90,11 +92,16 @@ internal class Pdf private constructor(private val doc: PDDocument, fallback: St
     override fun close() = doc.close()
 
     companion object {
-        // Load the bundled standard font metrics while the system picker is open.
+        // Pay the first class loads for page traversal, font metrics and speech
+        // rules on the picker worker. No user file, audio or disk cache needed.
         fun warm(context: Context) {
             PDFBoxResourceLoader.init(context.applicationContext)
             com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA.getWidth(65)
-            PDFTextStripper()
+            PDDocument().use { doc ->
+                doc.addPage(PDPage())
+                PDFTextStripper().getText(doc)
+            }
+            Script("One.").lines(0)
         }
 
         fun open(context: Context, file: File, fallback: String): Pdf {
