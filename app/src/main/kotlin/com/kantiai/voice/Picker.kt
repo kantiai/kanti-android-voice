@@ -21,6 +21,8 @@ internal fun Activity.browse() {
 internal fun Activity.picked(code: Int, result: Int, data: Intent?) {
     if (code != PICK_BOOK || result != Activity.RESULT_OK) return
     val uri = data?.data ?: return
-    startActivity(Intent(this, ReadActivity::class.java).setAction(Intent.ACTION_VIEW)
-        .setDataAndType(uri, data.type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    // Use the picker's existing grant. Copy and parse while Android brings up
+    // the screen, without dispatching a second VIEW request for the same URI.
+    Reader.openFile(uri, data.type)
+    if (this !is ReadActivity) startActivity(Intent(this, ReadActivity::class.java))
 }

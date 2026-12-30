@@ -101,7 +101,11 @@ internal class Pdf private constructor(private val doc: PDDocument, fallback: St
             PDFBoxResourceLoader.init(context.applicationContext)
             val memory = MemoryUsageSetting.setupMixed(4L shl 20, 64L shl 20).setTempDir(context.cacheDir)
             val doc = try {
-                PDDocument.load(file, memory)
+                // Avoid repeated file seeks for small text PDFs. Larger books
+                // stay file-backed and both loaders use the same scratch limit.
+                if (file.length() <= 1024L * 1024)
+                    PDDocument.load(file.readBytes(), "", null, null, memory)
+                else PDDocument.load(file, memory)
             } catch (e: InvalidPasswordException) { throw BookError(Reason.LOCKED) }
             try { return Pdf(doc, fallback) } catch (e: Throwable) { doc.close(); throw e }
         }

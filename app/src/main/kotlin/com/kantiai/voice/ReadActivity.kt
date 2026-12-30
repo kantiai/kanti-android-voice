@@ -47,6 +47,10 @@ open class ReadActivity : Activity(), Reader.Watcher {
             fit(root)
         else fit(root, findViewById(R.id.panel))
         list = findViewById(R.id.text); bars = findViewById(R.id.bars); waiting = findViewById(R.id.waiting)
+        if (resources.configuration.fontScale >= 1.5f && resources.configuration.screenHeightDp < 640) {
+            // Leave room for more lines while keeping all playback controls.
+            bars.visibility = View.GONE
+        }
         list.adapter = pages
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
             override fun onScrollStateChanged(v: AbsListView, s: Int) { if (s == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) touched = SystemClock.uptimeMillis() }
@@ -217,6 +221,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
         super.onStop()
     }
 
+    override val wantsLevels get() = bars.visibility == View.VISIBLE
     override fun onLevel(level: Float) = bars.level(level)
 
     override fun onReader() {
@@ -350,6 +355,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
             val head = script.sentences[range.last].after == Break.HEADING
             if (android.os.Build.VERSION.SDK_INT >= 26) row.typeface = resources.getFont(if (head) R.font.bricolage else R.font.plex)
             row.textSize = if (head) 23f else 19f
+            if (resources.configuration.fontScale >= 1.5f) row.setLineSpacing(0f, 1.1f)
             if (marked in range) {
                 val s = script.sentences[marked]
                 text.setSpan(BackgroundColorSpan(getColor(R.color.heard)), s.start - from, s.end - from, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

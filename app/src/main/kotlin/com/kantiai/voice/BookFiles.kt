@@ -79,7 +79,14 @@ internal class BookFiles(private val app: Context) {
                     if (total == 0L) throw BookError(Reason.EMPTY)
                 }
             }
-            val id = digest.digest().joinToString("") { "%02x".format(it) }
+            val id = buildString(64) {
+                val hex = "0123456789abcdef"
+                for (byte in digest.digest()) {
+                    val value = byte.toInt() and 255
+                    append(hex[value ushr 4])
+                    append(hex[value and 15])
+                }
+            }
             val first = ByteArray(8)
             part.inputStream().use { it.read(first) }
             val magic = String(first, Charsets.ISO_8859_1)

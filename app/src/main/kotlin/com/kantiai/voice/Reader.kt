@@ -121,8 +121,7 @@ object Reader : Player.Listener {
     }
 
     internal fun openFile(uri: Uri?, mime: String?) {
-        val mine = begin()
-        fileRequest = true
+        val mine = begin(file = true)
         prepare.execute { loadBook(mine, null, uri, mime) }
     }
 
@@ -221,10 +220,10 @@ object Reader : Player.Listener {
         reading = Reading(book!!.source.title, location(), s.script.text)
     }
 
-    private fun begin(): Int {
+    private fun begin(file: Boolean = false): Int {
         val mine = ++asked
         input = null
-        fileRequest = false
+        fileRequest = file
         timer(0)
         state = State.Preparing
         quiet()
