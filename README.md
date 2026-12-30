@@ -2,21 +2,22 @@
 
 A free, open source English voice for Android. It speaks on the phone, with no connection.
 
-- **Open a PDF or book.** Pick a local PDF, EPUB, TXT, HTML or Markdown file. You can also use Share or Open with from another app.
+- **Open a PDF or book.** Listen offline to a local PDF, EPUB, TXT, HTML or Markdown file. You can also use Share or Open with from another app.
 - **A voice for every app.** Choose Kanti in Android's text-to-speech settings. Reader apps, maps and TalkBack then speak with it.
 - **Read a selection.** Select English text and choose *Read with Kanti* in apps that offer it. Kanti starts reading right away, even if the selection is a link. Stop or Back returns you to the original text.
-- **Share a note.** Choose *Read aloud with Kanti*. Tap *Read link aloud* to hear an individual address. To hear an article, select and share the text in your browser.
-- **Listen with the screen off.** Pause and skip sentences on the lock screen.
+- **Share a note.** Hear the words first. Tap *Open linked page* to choose a link. A web address on its own or on a separate line below a short title opens as a page. Tap *Read shared text* to hear the original words instead.
+- **Read a page aloud.** In your browser, tap Share, then *Read aloud with Kanti*. It finds the article, marks the sentence you hear and keeps reading with the screen off. Pause and skip on the lock screen.
 
-No account, no ads, no tracking. The app needs Android 7 or newer.
+No account, no ads, no tracking. The app needs Android 8.0 or newer.
 
 ![Kanti Voice, the reader and lock screen controls](store/screens.png)
 
 ## Use it
 
 1. Install it from [Google Play](https://play.google.com/store/apps/details?id=com.kantiai.voice). Or download `KantiVoice-1.1.0.apk` from [Releases](https://github.com/kantiai/kanti-android-voice/releases/latest). Then open it.
-2. Tap **Open a PDF or book** and choose a file. Kanti starts reading at your last sentence. Tap a sentence to jump. Tap the title to choose a page or chapter, or the moon for a sleep timer.
-3. To use Kanti as your phone’s voice, tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
+2. Tap **Open a PDF or book** and choose a file. Kanti starts reading at your last sentence. Tap a sentence to jump. Tap the title to choose a page or chapter, or the moon for a sleep timer. **Continue reading** returns to the last book even after you share a web page.
+3. In a browser, tap **Share** and choose **Read aloud with Kanti**. Kanti needs a connection to open the article. The speech runs on your phone.
+4. To use Kanti as your phone’s voice, tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
 
 ## Build it
 
@@ -53,19 +54,19 @@ The phone tests make 50 sentences with Tiny and compare every sample with the re
 | `Player.kt` | Makes the next lines while the current one plays, so there is no wait between sentences. |
 | `VoiceIndex.kt`, `VoiceStore.kt`, `VoiceUpdates.kt` | Check a signed voice index at most once a day, try a new voice separately and keep the previous one. |
 | `VoiceService.kt` | Kanti as a voice of the phone. |
-| `Page.kt`, `Reader.kt`, `ReadingService.kt` | Read shared words on the device and keep playing with the screen off. |
+| `Page.kt`, `Reader.kt`, `ReadingService.kt` | Load one shared page, keep its article, and read it with the screen off. |
 
 ## What it cannot do
 
 - English only. Language detection can miss short or mixed passages.
 - Scans without text and password-protected PDFs need another tool. Unusual columns, tables, mathematical notation and custom fonts may read out of order.
 - Files must fit in 96 MiB. EPUB entries are limited to 16 MiB each and 256 MiB in total. Text and HTML work best in UTF-8.
-- Sharing a link reads the address. Kanti does not fetch the page.
+- It cannot read a page that needs a sign-in or that builds its text with scripts. Select the text and share that.
 - Some names and rare words come out wrong. Please open an issue with the sentence.
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Only voice updates use the internet. Kanti checks for updates at most once a day when you use the app or system voice. Speech stays on your phone.
+See [PRIVACY.md](PRIVACY.md). Pages you open and voice updates use the internet. Kanti checks for updates at most once a day when you use the app or system voice. Speech stays on your phone.
 
 ## Licence
 

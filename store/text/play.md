@@ -1,29 +1,27 @@
 # Google Play text
 
 ## App name
-Kanti Voice: Read Books Aloud
+Kanti Voice - Text to Speech
 
 ## Short description
-Listen to English PDFs, EPUBs and text offline. Pick up at the same sentence.
+Listen to books and PDFs offline. Share web articles to hear them read aloud.
 
 ## Full description
-Tap "Open a PDF or book" and choose a file. Kanti starts reading aloud. You can also use Share or Open with in Files and choose "Read aloud with Kanti".
+In your browser, tap Share and choose "Read aloud with Kanti" to hear an English article. Share a note with links and Kanti reads the note first. Tap "Open linked page" to pick a link.
 
-Follow the highlighted sentence, tap any sentence to hear it, or tap the title to jump to a page or chapter. Adjust the speed, set a sleep timer and listen with the screen off. You can pause or skip sentences from the lock screen.
+Tap "Open a PDF or book" to listen offline. Kanti reads English EPUBs, PDFs with selectable text, plain text, HTML and Markdown. It cannot read locked PDFs or scans without text.
 
-Continue reading opens your last book. When you open another book again, Kanti remembers where you left off.
+Follow the highlighted sentence or tap a sentence to start there. Change the speed and listen with the screen off. In a book, tap the title to jump to a page or chapter, or tap the moon to set a sleep timer. Continue reading takes you back to your book, even after an article.
 
-Kanti reads English EPUBs, PDFs with selectable text, plain text, HTML and Markdown. Scans without text and locked PDFs are not supported.
+Select text in other apps and choose "Read with Kanti" where available. You can also choose Kanti Voice as your Android text-to-speech engine.
 
-To hear an article or email, select the words and choose "Read with Kanti" in apps that offer it. You can also share a note. Sharing a link reads the address aloud. Kanti no longer downloads web pages.
+Speech runs on your phone. Kanti goes online only to open pages you share or choose and to check for and download voice updates.
 
-To use Kanti in other apps, tap Open voice settings, then Preferred engine. Choose Kanti Voice.
-
-Free and open source. No account, ads or tracking. Your words stay on your phone. Only voice updates use the internet.
+Free and open source. No account, ads or tracking.
 https://github.com/kantiai/kanti-android-voice
 
 ## What is new in 1.1.0
-Listen to English PDFs, EPUBs and text files offline. Tap the title to jump to a page or chapter, set a sleep timer and come back to the same sentence. To hear a web article, select and share its text. Sharing a link now reads the address aloud.
+Listen to English books and PDFs offline. Jump to a page or chapter, set a sleep timer and come back to the same sentence. To hear a web article, tap Share in your browser and choose "Read aloud with Kanti". Your book keeps its place.
 
 ## Category and tags
 Tools, Text to speech, Accessibility
