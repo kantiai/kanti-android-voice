@@ -29,13 +29,10 @@ internal class BookFiles(private val app: Context) {
         return Item(key, json.getString("name"), json.getString("format"))
     }
 
-    fun keep(item: Item?) {
-        if (item == null) last.delete()
-        else {
-            val next = File(folder, "next")
-            next.writeText(JSONObject().put("id", item.id).put("name", item.name).put("format", item.format).toString())
-            if (!next.renameTo(last)) throw IOException("Could not remember the book")
-        }
+    fun keep(item: Item) {
+        val next = File(folder, "next")
+        next.writeText(JSONObject().put("id", item.id).put("name", item.name).put("format", item.format).toString())
+        if (!next.renameTo(last)) throw IOException("Could not remember the book")
         discardOthers(item)
     }
 

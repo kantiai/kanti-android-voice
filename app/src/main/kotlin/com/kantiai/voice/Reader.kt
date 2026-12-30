@@ -39,6 +39,10 @@ object Reader : Player.Listener {
     val speed get() = speedNow
 
     private lateinit var library: BookFiles
+    // The active player may be reading a share. Home still points at the last file.
+    private var lastBook: BookFiles.Item? = null
+    internal val continueTitle get() = lastBook?.name ?: reading?.title
+    internal val bookInBackground get() = lastBook != null && book == null
     internal var book: Book? = null
         private set
     internal var section: Section? = null
@@ -96,9 +100,13 @@ object Reader : Player.Listener {
         speedNow = Settings.speed(app); player.speed = speedNow
         library = BookFiles(app)
         prepare.execute {
-            if (asked != 0) return@execute
+            // A cold share can arrive before this worker starts. Always recover
+            // the book reference, but never replace a newer playback request.
             val previous = runCatching { library.saved() }.getOrNull()
-            if (previous != null) loadBook(0, previous) else restore()
+            if (previous != null) {
+                main.post { lastBook = previous; tell() }
+                if (asked == 0) loadBook(0, previous)
+            } else restore()
         }
     }
 
@@ -126,7 +134,16 @@ object Reader : Player.Listener {
         prepare.execute { loadBook(mine, null, uri, mime) }
     }
 
-    private fun loadBook(mine: Int, saved: BookFiles.Item?, uri: Uri? = null, mime: String? = null) {
+    internal fun continueReading() {
+        val item = lastBook
+        if (item != null && (book == null || state != State.Ready)) {
+            val mine = begin(file = true)
+            prepare.execute { loadBook(mine, item, autoplay = true) }
+        } else play()
+    }
+
+    private fun loadBook(mine: Int, saved: BookFiles.Item?, uri: Uri? = null, mime: String? = null,
+                         autoplay: Boolean = saved == null) {
         if (mine != asked) return
         try {
             val item = saved ?: library.copy(uri, mime) { mine != asked }
@@ -142,8 +159,10 @@ object Reader : Player.Listener {
                 index = opened.sentence
                 finished = opened.finished
                 state = State.Ready
+                val current = item.copy(name = opened.book.source.title)
+                lastBook = current
                 prepare.execute {
-                    runCatching { library.keep(item) }.onFailure { Log.w("Kanti", "Book position unavailable", it) }
+                    runCatching { library.keep(current) }.onFailure { Log.w("Kanti", "Book position unavailable", it) }
                 }
                 if (saved == null) {
                     files.execute {
@@ -153,8 +172,8 @@ object Reader : Player.Listener {
                         }
                     }
                     savePlace()
-                    play()
-                } else tell()
+                }
+                if (autoplay) play() else tell()
             }
         } catch (e: Throwable) {
             Log.w("Kanti", "Book open failed: ${e.javaClass.simpleName}")
@@ -303,9 +322,9 @@ object Reader : Player.Listener {
             if (letters > 0 && latin * 2 < letters) return@post fail(app.getString(R.string.not_english), false)
             if (s.sentences.isEmpty()) return@post fail(app.getString(R.string.nothing), false)
             replaceBook(null)
-            prepare.execute { runCatching { library.keep(null) }.onFailure { Log.w("Kanti", "Book cleanup failed", it) } }
             reading = r; script = s; index = 0; finished = false; state = State.Ready
-            save(r)
+            // Preserve the 1.0.2 text checkpoint until the first book is opened.
+            if (lastBook == null) save(r)
             play()
         }
     }
@@ -475,6 +494,7 @@ object Reader : Player.Listener {
         if (reading == null) return
         val b = book
         if (b != null) return library.mark(b.id, section!!.at, index, finished)
+        if (lastBook != null) return
         val place = "$index $finished"
         files.execute { write(placeFile, place) }
     }

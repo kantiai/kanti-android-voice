@@ -52,7 +52,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
                 Toast.makeText(this, R.string.system_lost, Toast.LENGTH_LONG).show()
             }
         }
-        findViewById<View>(R.id.go_on).setOnClickListener { hush(); startActivity(Intent(this, ReadActivity::class.java)); if (!Reader.playing) Reader.play() }
+        findViewById<View>(R.id.go_on).setOnClickListener { hush(); startActivity(Intent(this, ReadActivity::class.java)); Reader.continueReading() }
         findViewById<View>(R.id.licences).setOnClickListener { startActivity(Intent(this, LicencesActivity::class.java)) }
         thread(name = "kanti-open") { runCatching { Engine.open() }.onFailure { Log.e("Kanti", "The voice did not load", it) } }
     }
@@ -137,14 +137,15 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         }
     }
 
-    // ---- the last page ----
+    // ---- Continue reading ----
     override val wantsLevels = false
     override fun onReader() {
         player.speed = Reader.speed
-        val r = Reader.reading
-        findViewById<View>(R.id.go_on).visibility = if (r == null) View.GONE else View.VISIBLE
-        findViewById<TextView>(R.id.go_on_title).text = r?.title
+        val title = Reader.continueTitle
+        findViewById<View>(R.id.go_on).visibility = if (title == null) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.go_on_title).text = title
         findViewById<TextView>(R.id.go_on_state).text = when {
+            Reader.bookInBackground -> getString(R.string.go_on)
             Reader.playing -> getString(R.string.reading_now)
             Reader.finished -> getString(R.string.from_start)
             else -> getString(R.string.go_on) + " \u00B7 " + (if (Reader.book != null) Reader.location() else left())

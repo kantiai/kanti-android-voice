@@ -121,6 +121,28 @@ class BookDeviceTest {
         }
     }
 
+    @Test fun sharedNoteKeepsBookAndPosition() {
+        open("Story.txt", true)
+        main { Reader.pause(); Reader.next(); Reader.next() }
+        val title = Reader.reading!!.title
+        val index = Reader.index
+        val id = Reader.book!!.id
+        val note = "Tomorrow we meet at the pier. See https://example.org/one and https://example.org/two"
+        main { Reader.open(note, null, false) }
+        until { Reader.state == Reader.State.Ready && Reader.book == null }
+        assertEquals(note, Reader.reading!!.text)
+        assertNull(Reader.input!!.page)
+        assertEquals(2, Reader.input!!.links.size)
+        assertEquals(title, Reader.continueTitle)
+        assertEquals(id, BookFiles(app).saved()!!.id)
+        main { Reader.continueReading() }
+        until { Reader.state == Reader.State.Ready && Reader.book?.id == id && Reader.playing }
+        main { Reader.pause() }
+        assertEquals(index, Reader.index)
+        assertNull(Reader.input)
+        assertEquals(title, Reader.reading!!.title)
+    }
+
     @Test fun twoColumns() {
         open("Columns.pdf")
         main { Reader.pause() }
