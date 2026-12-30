@@ -39,6 +39,13 @@ class Player(private val listener: Listener) {
         run = Run(script, from).also { it.start() }
     }
 
+    internal fun playBook(book: Book, first: Section, from: Int, change: (Section) -> Unit) {
+        stop()
+        paused = false
+        run = Run(first.script, from, book, first, change).also { it.start() }
+    }
+
+    internal val underruns get() = run?.underruns() ?: 0
     fun pause() { if (run != null && !paused) { paused = true; run?.speaker { setVolume(0f); pause() }; listener.onLevel(0f) } }
     fun resume() { if (run != null && paused) { paused = false; run?.speaker { setVolume(1f); play() } } }
 
@@ -50,9 +57,12 @@ class Player(private val listener: Listener) {
         listener.onLevel(0f)
     }
 
-    private class Sound(val line: Line, val pcm: ShortArray)
+    private class Sound(val line: Line, val pcm: ShortArray, val section: Section?)
 
-    private inner class Run(val script: Script, val from: Int) {
+    private inner class Run(
+        val script: Script, val from: Int, val book: Book? = null, val first: Section? = null,
+        val change: ((Section) -> Unit)? = null
+    ) {
         val ticket = Engine.ticket()
         val queue = ArrayBlockingQueue<Any>(AHEAD)
         @Volatile var gone = false
@@ -62,6 +72,8 @@ class Player(private val listener: Listener) {
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(maxOf(BUFFER * 2, AudioTrack.getMinBufferSize(Engine.RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)))
             .build()
+
+        @Synchronized fun underruns() = if (open) track.underrunCount else 0
 
         fun start() {
             speaker { play() }
@@ -90,18 +102,35 @@ class Player(private val listener: Listener) {
 
         private fun make() {
             var quick = true
-            for (i in from until script.sentences.size) Engine.sentence {
-                for (line in script.lines(i, if (quick) Engine.firstLine() else Script.LONG)) {
+            var section = first
+            var start = from
+            while (!gone) {
+                val chunk = section?.script ?: script
+                for (i in start until chunk.sentences.size) Engine.sentence {
                     if (gone) return
-                    put(Sound(line, Engine.say(line.say, ticket) ?: return))
-                    quick = false
+                    for (line in chunk.lines(i, if (quick) Engine.firstLine() else Script.LONG)) {
+                        if (gone) return
+                        put(Sound(line, Engine.say(line.say, ticket) ?: return, section))
+                        quick = false
+                    }
                 }
+                val at = section?.at ?: break
+                // Feed the same track through the boundary. Do not change the
+                // screen or checkpoint until the first sample actually plays.
+                section = try {
+                    book?.find(at.copy(block = at.block + 1)) { gone } ?: break
+                } catch (problem: Throwable) {
+                    put(problem as? BookError ?: BookError(Reason.DAMAGED))
+                    return
+                }
+                start = 0
             }
             put(END)
         }
 
         private fun play() {
             var heard = -1
+            var current: Section? = null
             var written = 0L
             val tempo = Tempo()
             // The speaker is behind by what waits in the buffer. Tell the screen when a sample is heard, not when it is written.
@@ -119,11 +148,19 @@ class Player(private val listener: Listener) {
                 while (!gone) {
                     val next = queue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                     if (next === END) break
+                    if (next is BookError) throw next
                     val sound = next as Sound
-                    if (sound.line.sentence != heard) {
+                    if (sound.line.sentence != heard || current !== sound.section) {
+                        current = sound.section
                         heard = sound.line.sentence
                         val i = heard
-                        main.postDelayed({ if (run === this) listener.onSentence(i) }, late())
+                        val section = current
+                        main.postDelayed({
+                            if (run === this) {
+                                if (section != null) change?.invoke(section)
+                                listener.onSentence(i)
+                            }
+                        }, late())
                     }
                     val quiet = ShortArray(sound.line.pause * Engine.RATE / 1000)
                     for (part in arrayOf(sound.pcm, quiet)) {
@@ -155,7 +192,7 @@ class Player(private val listener: Listener) {
 
     companion object {
         private val END = Any()
-        private const val AHEAD = 4                          // lines, about 20 to 40 seconds
+        private const val AHEAD = 2                          // plus the line being synthesized
         private const val BUFFER = Engine.RATE / 2           // half a second: enough for a busy phone, and a change of speed is still heard soon
         private const val BLOCK = Engine.RATE / 30
         val SPEECH: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()

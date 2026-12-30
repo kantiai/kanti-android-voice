@@ -58,8 +58,17 @@ open class ReadActivity : Activity(), Reader.Watcher {
         findViewById<View>(R.id.play).setOnClickListener { touched = 0; Reader.toggle() }
         findViewById<View>(R.id.next).setOnClickListener { touched = 0; Reader.next() }
         findViewById<View>(R.id.previous).setOnClickListener { touched = 0; Reader.previous() }
-        findViewById<View>(R.id.again).setOnClickListener { Reader.input?.let(Reader::reopen) }
+        findViewById<View>(R.id.again).setOnClickListener {
+            if (Reader.fileRequest) browse() else Reader.input?.let(Reader::reopen)
+        }
+        findViewById<View>(R.id.timer).setOnClickListener { timer() }
+        findViewById<View>(R.id.location).setOnClickListener { navigate() }
         speedSlider(findViewById(R.id.speed), findViewById(R.id.speed_value))
+    }
+
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        picked(code, result, data)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -79,6 +88,22 @@ open class ReadActivity : Activity(), Reader.Watcher {
     private fun take(i: Intent) {
         if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val action = if (selection) Intent.ACTION_PROCESS_TEXT else Intent.ACTION_SEND
+        if (!selection && (i.action == Intent.ACTION_VIEW || i.action == Intent.ACTION_SEND)) {
+            @Suppress("DEPRECATION")
+            val uri = runCatching {
+                if (i.action == Intent.ACTION_VIEW) i.data
+                else (i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+                    ?: i.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri)
+            }.getOrNull()
+            if (uri != null || i.action == Intent.ACTION_VIEW ||
+                (i.type in listOf("application/pdf", "application/epub+zip"))) {
+                chooser?.dismiss()
+                touched = 0
+                Reader.openFile(uri, i.type)
+                request = Reader.request
+                return
+            }
+        }
         if (i.action != action) {
             if (selection) finish()
             return
@@ -98,6 +123,47 @@ open class ReadActivity : Activity(), Reader.Watcher {
     } catch (e: RuntimeException) {
         android.util.Log.w("Kanti", "Unreadable text: ${e.javaClass.simpleName}")
         null
+    }
+
+    private fun timer() {
+        val minutes = intArrayOf(0, 5, 10, 15, 30, 45, 60)
+        val options = minutes.map { if (it == 0) getString(R.string.timer_off) else getString(R.string.sleep_minutes, it) }
+        chooser = AlertDialog.Builder(this).setTitle(R.string.timer)
+            .setItems(options.toTypedArray()) { _, i -> Reader.timer(minutes[i]) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun navigate() {
+        val b = Reader.book ?: return
+        val source = b.source
+        val unit = Reader.section?.at?.unit ?: return
+        val dialog = AlertDialog.Builder(this).setNegativeButton(android.R.string.cancel, null)
+        if (source is Pdf) {
+            val field = android.widget.EditText(this).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                hint = getString(R.string.page_range, source.count)
+                setText((unit + 1).toString())
+                selectAll()
+            }
+            val inset = (24 * resources.displayMetrics.density).toInt()
+            val view = android.widget.FrameLayout(this).apply { setPadding(inset, 0, inset, 0); addView(field) }
+            val d = dialog.setTitle(R.string.pages).setView(view).setPositiveButton(R.string.go, null).show()
+            chooser = d
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val n = field.text.toString().toIntOrNull() ?: 0
+                if (n !in 1..source.count) field.error = field.hint
+                else {
+                    d.dismiss()
+                    if (Reader.book === b) Reader.seek(Position(n - 1))
+                }
+            }
+        } else {
+            val labels = Array(source.count) { source.label(it) }
+            chooser = dialog.setTitle(R.string.chapters).setSingleChoiceItems(labels, unit) { d, n ->
+                d.dismiss()
+                if (Reader.book === b) Reader.seek(Position(n))
+            }.show()
+        }
     }
 
     private fun choosePage() {
@@ -132,7 +198,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
         super.onDestroy()
     }
 
-    override fun onStart() { super.onStart(); VoiceUpdates.start(this); Reader.watch(this) }
+    override fun onStart() { super.onStart(); VoiceUpdates.start(this, !Reader.fileRequest); Reader.watch(this) }
     override fun onStop() {
         Reader.unwatch(this)
         if (isFinishing) stopSelection()
@@ -158,25 +224,42 @@ open class ReadActivity : Activity(), Reader.Watcher {
         findViewById<View>(R.id.message).visibility = if (ready) View.GONE else View.VISIBLE
         list.visibility = if (ready) View.VISIBLE else View.GONE
         findViewById<View>(R.id.panel).visibility = if (ready) View.VISIBLE else View.GONE
-        waiting.waiting(state is Reader.State.Opening)
+        waiting.waiting(state is Reader.State.Opening || (state == Reader.State.Preparing && Reader.fileRequest))
         val message = findViewById<TextView>(R.id.message_text)
-        val again = findViewById<View>(R.id.again)
+        val again = findViewById<TextView>(R.id.again)
+        again.setText(if (Reader.fileRequest) R.string.open_book else R.string.again)
+        val book = Reader.book
+        val canSeek = ready && book != null && book.source !is Plain
+        findViewById<View>(R.id.location).apply {
+            isClickable = canSeek
+            isFocusable = canSeek
+            contentDescription = if (canSeek) getString(R.string.where, Reader.reading!!.title + ". " + Reader.location(), book!!.source.kind.lowercase()) else null
+        }
+        findViewById<android.widget.Button>(R.id.timer).apply {
+            visibility = if (ready && book != null) View.VISIBLE else View.GONE
+            val m = Reader.sleepMinutes
+            put(this, if (m == 0) "" else " $m")
+            contentDescription = if (m == 0) getString(R.string.timer) else getString(R.string.timer_on, m)
+        }
         again.visibility = View.GONE
         val title = findViewById<TextView>(R.id.title); val about = findViewById<TextView>(R.id.about)
+        about.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (canSeek) R.drawable.ic_expand else 0, 0)
+        about.setTextColor(getColor(if (canSeek) R.color.accent else R.color.muted))
         title.visibility = if (ready || state == Reader.State.Empty) View.VISIBLE else View.GONE
         about.visibility = if (ready) View.VISIBLE else View.GONE
         waiting.visibility = if (state == Reader.State.Preparing || state is Reader.State.Opening) View.VISIBLE else View.GONE
         when (state) {
-            Reader.State.Preparing -> { put(message, ""); title.text = ""; about.text = "" }
+            Reader.State.Preparing -> { put(message, if (Reader.fileRequest) getString(R.string.opening_book) else ""); title.text = ""; about.text = "" }
             is Reader.State.Opening -> { put(message, getString(R.string.opening, state.host)); title.text = ""; about.text = "" }
-            is Reader.State.Failed -> { put(message, state.message); title.text = ""; about.text = ""; again.visibility = if (state.again) View.VISIBLE else View.GONE }
+            is Reader.State.Failed -> { put(message, state.message); title.text = ""; about.text = ""; again.visibility = if (state.again || Reader.fileRequest) View.VISIBLE else View.GONE }
             Reader.State.Empty -> { put(message, getString(R.string.page_body)); title.text = getString(R.string.page_title); about.text = "" }
             Reader.State.Ready -> {
                 val r = Reader.reading!!
                 if (r !== shown) {
                     shown = r
                     displayedScript = Reader.script
-                    paragraphs = Reader.paragraphs()
+                    paragraphs = if (book != null && getSystemService(android.view.accessibility.AccessibilityManager::class.java).isTouchExplorationEnabled)
+                        displayedScript!!.sentences.indices.map { it..it } else Reader.paragraphs()
                     marked = -1
                     list.setSelection(0)
                 }
@@ -188,7 +271,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
                     compact || selection -> getString(R.string.short_left, Reader.minutesLeft())
                     else -> left()
                 }
-                put(about, if (selection || compact) time else r.source + " \u00B7 " + time)
+                put(about, if (book != null && !Reader.finished) Reader.location() else if (selection || compact) time else r.source + " \u00B7 " + time)
                 if (Reader.index != marked) { val first = marked < 0; marked = Reader.index; pages.notifyDataSetChanged(); follow(first) }
             }
         }

@@ -45,6 +45,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
 
         speedSlider(findViewById(R.id.speed), findViewById(R.id.speed_value))
 
+        findViewById<Button>(R.id.open_book).setOnClickListener { hush(); browse() }
         findViewById<Button>(R.id.system_open).setOnClickListener {
             try { startActivity(Intent("com.android.settings.TTS_SETTINGS")) } catch (e: ActivityNotFoundException) {
                 try { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (e: ActivityNotFoundException) { Log.w("Kanti", "No voice settings", e) }
@@ -54,6 +55,11 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         findViewById<View>(R.id.go_on).setOnClickListener { hush(); startActivity(Intent(this, ReadActivity::class.java)); if (!Reader.playing) Reader.play() }
         findViewById<View>(R.id.licences).setOnClickListener { startActivity(Intent(this, LicencesActivity::class.java)) }
         thread(name = "kanti-open") { runCatching { Engine.open() }.onFailure { Log.e("Kanti", "The voice did not load", it) } }
+    }
+
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        picked(code, result, data)
     }
 
     override fun onStart() {
@@ -126,8 +132,8 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         findViewById<TextView>(R.id.system_body).setText(if (on) R.string.system_on_body else R.string.system_off_body)
         findViewById<Button>(R.id.system_open).apply {
             setText(if (on) R.string.system_on_button else R.string.system_off_button)
-            setBackgroundResource(if (on) R.drawable.button_quiet else R.drawable.button)
-            setTextColor(getColor(if (on) R.color.accent else R.color.on_accent))
+            setBackgroundResource(R.drawable.button_quiet)
+            setTextColor(getColor(R.color.accent))
         }
     }
 
@@ -140,7 +146,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         findViewById<TextView>(R.id.go_on_state).text = when {
             Reader.playing -> getString(R.string.reading_now)
             Reader.finished -> getString(R.string.from_start)
-            else -> getString(R.string.go_on) + " \u00B7 " + left()
+            else -> getString(R.string.go_on) + " \u00B7 " + (if (Reader.book != null) Reader.location() else left())
         }
     }
 }

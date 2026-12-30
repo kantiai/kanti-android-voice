@@ -19,7 +19,7 @@ internal object VoiceUpdates {
     private var store: VoiceStore? = null
     private var watcher: FileObserver? = null
 
-    fun start(context: Context) = schedule(context.applicationContext, true)
+    fun start(context: Context, network: Boolean = true) = schedule(context.applicationContext, network)
 
     private fun schedule(app: Context, network: Boolean) {
         worker.execute {

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="64dp" android:paddingStart="4dp" android:paddingEnd="20dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="64dp" android:paddingStart="4dp" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp">
   <ImageButton android:id="@+id/back" android:layout_width="52dp" android:layout_height="52dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:contentDescription="@string/back" android:src="@drawable/ic_back"/>
-  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="4dp" android:orientation="vertical">
+  <LinearLayout android:id="@+id/location" android:minHeight="48dp" android:gravity="center_vertical" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="4dp" android:orientation="vertical">
     <TextView style="@style/Display" android:id="@+id/title" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textSize="18sp"/>
     <TextView android:id="@+id/about" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/muted" android:textSize="14sp"/>
   </LinearLayout>
+  <Button style="@style/ButtonQuiet" android:id="@+id/timer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48dp" android:minHeight="48dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:layout_marginStart="4dp" android:drawableStart="@drawable/ic_timer" android:background="@drawable/link" android:contentDescription="@string/timer" android:visibility="gone"/>
   <Button style="@style/ButtonQuiet" android:id="@+id/stop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:text="@string/stop" android:visibility="gone"/>
 </LinearLayout>
