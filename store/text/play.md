@@ -18,7 +18,7 @@ To use Kanti with TalkBack, maps or other apps that use the system voice, open v
 The app is free and open source. Your text stays on your phone. Kanti only goes online to open a link you share. There are no ads, trackers or accounts.
 
 ## What is new in 1.0.1
-Version numbers such as 1.2.3 are read as "one point two point three".
+Version numbers such as 1.2.3 are read as "one point two point three". Shared links that end in a bracket now open the right page.
 
 ## What was new in 1.0.0
 You can listen to shared articles and text or use Kanti as your Android system voice.
