@@ -99,8 +99,11 @@ open class ReadActivity : Activity(), Reader.Watcher {
             @Suppress("DEPRECATION")
             val uri = runCatching {
                 if (i.action == Intent.ACTION_VIEW) i.data
-                else (i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
-                    ?: i.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri)
+                // A browser may put a preview image in ClipData alongside
+                // EXTRA_TEXT. Only an explicit stream overrides a text share.
+                else i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+                    ?: if (i.type == "text/plain" && i.hasExtra(Intent.EXTRA_TEXT)) null
+                    else i.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
             }.getOrNull()
             if (uri != null || i.action == Intent.ACTION_VIEW ||
                 (i.type in listOf("application/pdf", "application/epub+zip"))) {

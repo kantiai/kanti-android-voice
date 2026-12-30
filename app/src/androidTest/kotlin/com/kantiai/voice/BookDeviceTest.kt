@@ -121,6 +121,21 @@ class BookDeviceTest {
         }
     }
 
+    @Test fun previewUriIsNotAnAttachedFile() {
+        val text = "A note about the garden at https://example.org/garden"
+        val share = Intent(app, ReadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .setAction(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        share.clipData = android.content.ClipData.newRawUri("Preview", Uri.parse("content://preview/thumbnail"))
+        val before = Reader.request
+        app.startActivity(share)
+        until { Reader.request != before && Reader.state == Reader.State.Ready }
+        assertFalse(Reader.fileRequest)
+        assertEquals(text, Reader.reading!!.text)
+        assertNull(Reader.input!!.page)
+        main { Reader.quiet() }
+    }
+
     @Test fun sharedNoteKeepsBookAndPosition() {
         open("Story.txt", true)
         main { Reader.pause(); Reader.next(); Reader.next() }
