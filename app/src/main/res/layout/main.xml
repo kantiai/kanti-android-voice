@@ -17,6 +17,15 @@
       <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:src="@drawable/ic_play" android:tint="@color/accent" android:importantForAccessibility="no"/>
     </LinearLayout>
 
+    <LinearLayout android:id="@+id/voice_offer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:visibility="gone" android:background="@drawable/card" android:orientation="vertical" android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="14dp" android:paddingBottom="14dp">
+      <TextView style="@style/Body" android:id="@+id/voice_offer_text" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/ink" android:textSize="15sp"/>
+      <TextView style="@style/Body" android:id="@+id/voice_offer_error" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:visibility="gone" android:textColor="@color/muted" android:textSize="14sp"/>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+        <Button style="@style/Button" android:id="@+id/voice_update" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:minHeight="48dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:text="@string/voice_update"/>
+        <Button style="@style/ButtonQuiet" android:id="@+id/voice_not_now" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:text="@string/voice_not_now"/>
+      </LinearLayout>
+    </LinearLayout>
+
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/stage" android:orientation="vertical" android:padding="20dp">
       <com.kantiai.voice.BarsView android:id="@+id/bars" android:layout_width="match_parent" android:layout_height="84dp" android:importantForAccessibility="no"/>
       <TextView style="@style/Display" android:id="@+id/type_title" android:accessibilityHeading="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/type_title" android:textColor="@color/stage_ink" android:textSize="25sp"/>
@@ -40,6 +49,13 @@
       </LinearLayout>
       <TextView style="@style/Body" android:id="@+id/system_body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"/>
       <Button style="@style/ButtonQuiet" android:id="@+id/system_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"/>
+      <LinearLayout android:id="@+id/voice_manage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:visibility="gone" android:orientation="vertical">
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/hairline"/>
+        <TextView style="@style/Body" android:id="@+id/voice_manage_text" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textSize="15sp"/>
+        <TextView style="@style/Body" android:id="@+id/voice_manage_error" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:visibility="gone" android:textColor="@color/muted" android:textSize="14sp"/>
+        <Button style="@style/ButtonQuiet" android:id="@+id/voice_manage_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" android:text="@string/voice_update"/>
+        <Button style="@style/ButtonQuiet" android:id="@+id/voice_rollback" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" android:text="@string/voice_rollback"/>
+      </LinearLayout>
     </LinearLayout>
 
     <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">

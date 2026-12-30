@@ -20,7 +20,8 @@ class VoiceService : TextToSpeechService() {
 
     override fun onCreate() {
         super.onCreate()
-        VoiceUpdates.start(this)
+        // Never download or check the network from the system voice service.
+        VoiceUpdates.start(this, network = false)
         // Load the voice and learn how fast this phone is before the first real sentence comes.
         thread(name = "kanti-warm") {
             Engine.open()

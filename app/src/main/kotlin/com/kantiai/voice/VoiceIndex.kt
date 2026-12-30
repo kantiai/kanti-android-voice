@@ -9,8 +9,29 @@ import java.security.spec.X509EncodedKeySpec
 import kotlin.io.encoding.Base64
 
 internal const val BUILTIN = 10001
+internal const val BUILTIN_SHA = "7b855dbedf130f40f896cea62fe1ca55df1ffcea4bdcaf53cf60ffd178ef273e"
 internal const val KTV_BYTES = 238424
 internal const val INDEX_LIMIT = 65536
+
+internal fun voiceLabel(version: Int) = "${version / 10000}.${version / 100 % 100}.${version % 100}"
+
+internal fun voiceSize(bytes: Int): String = when {
+    bytes >= 1_048_576 -> String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576.0)
+    bytes >= 1024 -> "${(bytes + 512) / 1024} KB"
+    else -> "$bytes B"
+}
+
+internal data class VoiceOffer(val version: Int, val bytes: Int)
+
+internal data class VoiceStatus(
+    val activeVersion: Int = BUILTIN,
+    val offer: VoiceOffer? = null,
+    val deferred: Boolean = false,
+    val previousVersion: Int? = null,
+    val busy: Boolean = false,
+    val error: Boolean = false,
+    val rollbackError: Boolean = false
+)
 
 internal fun sha256(bytes: ByteArray): String {
     val alphabet = "0123456789abcdef"

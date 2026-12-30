@@ -2,6 +2,8 @@ package com.kantiai.voice
 
 import android.content.Context
 import android.os.FileObserver
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.util.Log
 import java.io.File
@@ -9,25 +11,103 @@ import java.io.FileOutputStream
 import java.net.CookieHandler
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
 internal object VoiceUpdates {
     private const val TAG = "KantiVoice"
+    private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { work ->
         Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); work.run() }, "voice-update")
     }
+    private val watchers = CopyOnWriteArrayList<(VoiceStatus) -> Unit>()
     private var store: VoiceStore? = null
     private var watcher: FileObserver? = null
 
+    @Volatile var status: VoiceStatus = VoiceStatus()
+        private set
+
+    fun watch(listener: (VoiceStatus) -> Unit) {
+        watchers.add(listener)
+        listener(status)
+    }
+
+    fun unwatch(listener: (VoiceStatus) -> Unit) {
+        watchers.remove(listener)
+    }
+
+    private fun publish(next: VoiceStatus) {
+        status = next
+        main.post { for (w in watchers) w(next) }
+    }
+
     fun start(context: Context, network: Boolean = true) = schedule(context.applicationContext, network)
 
-    private fun schedule(app: Context, network: Boolean) {
+    fun install(context: Context) {
+        val app = context.applicationContext
+        publish(status.copy(busy = true, error = false, rollbackError = false))
+        worker.execute {
+            val voices = try {
+                store ?: create(app).also { store = it }
+            } catch (e: Exception) {
+                Log.w(TAG, "Voice install: ${e.javaClass.simpleName} ${e.message}")
+                publish(status.copy(busy = false, error = true))
+                return@execute
+            }
+            try {
+                publish(voices.install())
+            } catch (e: Exception) {
+                Log.w(TAG, "Voice install: ${e.javaClass.simpleName} ${e.message}")
+                publish(voices.status().copy(busy = false, error = true))
+            }
+        }
+    }
+
+    fun defer(context: Context) {
+        val app = context.applicationContext
         worker.execute {
             try {
                 val voices = store ?: create(app).also { store = it }
-                voices.run(System.currentTimeMillis(), network)
+                publish(voices.defer())
+            } catch (e: Exception) {
+                Log.w(TAG, "Voice defer: ${e.javaClass.simpleName} ${e.message}")
+            }
+        }
+    }
+
+    fun rollback(context: Context) {
+        val app = context.applicationContext
+        publish(status.copy(busy = true, error = false, rollbackError = false))
+        worker.execute {
+            val voices = try {
+                store ?: create(app).also { store = it }
+            } catch (e: Exception) {
+                Log.w(TAG, "Voice rollback: ${e.javaClass.simpleName} ${e.message}")
+                publish(status.copy(busy = false, rollbackError = true))
+                return@execute
+            }
+            try {
+                publish(voices.rollback())
+            } catch (e: Exception) {
+                Log.w(TAG, "Voice rollback: ${e.javaClass.simpleName} ${e.message}")
+                publish(voices.status().copy(busy = false, rollbackError = true))
+            }
+        }
+    }
+
+    private fun schedule(app: Context, network: Boolean) {
+        worker.execute {
+            val voices = try {
+                store ?: create(app).also { store = it }
             } catch (e: Exception) {
                 Log.w(TAG, "Voice update: ${e.javaClass.simpleName} ${e.message}")
+                return@execute
+            }
+            try {
+                publish(voices.run(System.currentTimeMillis(), network))
+            } catch (e: Exception) {
+                Log.w(TAG, "Voice update: ${e.javaClass.simpleName} ${e.message}")
+                publish(voices.status())
             }
         }
     }

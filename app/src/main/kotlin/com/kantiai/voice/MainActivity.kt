@@ -34,6 +34,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         Focus(audio, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, ::onFocus)
     }
     private val chosen = object : ContentObserver(main) { override fun onChange(self: Boolean) = showSystem() }
+    private val voiceWatcher: (VoiceStatus) -> Unit = ::showVoice
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -52,6 +53,10 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
                 Toast.makeText(this, R.string.system_lost, Toast.LENGTH_LONG).show()
             }
         }
+        findViewById<Button>(R.id.voice_update).setOnClickListener { VoiceUpdates.install(this) }
+        findViewById<Button>(R.id.voice_not_now).setOnClickListener { VoiceUpdates.defer(this) }
+        findViewById<Button>(R.id.voice_manage_update).setOnClickListener { VoiceUpdates.install(this) }
+        findViewById<Button>(R.id.voice_rollback).setOnClickListener { VoiceUpdates.rollback(this) }
         findViewById<View>(R.id.go_on).setOnClickListener { hush(); startActivity(Intent(this, ReadActivity::class.java)); Reader.continueReading() }
         findViewById<View>(R.id.licences).setOnClickListener { startActivity(Intent(this, LicencesActivity::class.java)) }
         thread(name = "kanti-open") { runCatching { Engine.open() }.onFailure { Log.e("Kanti", "The voice did not load", it) } }
@@ -64,6 +69,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
 
     override fun onStart() {
         super.onStart()
+        VoiceUpdates.watch(voiceWatcher)
         VoiceUpdates.start(this)
         contentResolver.registerContentObserver(Secure.getUriFor(Secure.TTS_DEFAULT_SYNTH), false, chosen)
         showSystem()
@@ -71,6 +77,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
     }
     override fun onStop() {
         super.onStop()
+        VoiceUpdates.unwatch(voiceWatcher)
         contentResolver.unregisterContentObserver(chosen)
         Reader.unwatch(this)
         if (!isChangingConfigurations) hush()
@@ -134,6 +141,69 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
             setText(if (on) R.string.system_on_button else R.string.system_off_button)
             setBackgroundResource(R.drawable.button_quiet)
             setTextColor(getColor(R.color.accent))
+        }
+    }
+
+    // ---- voice updates ----
+    private fun showVoice(status: VoiceStatus) {
+        val homeOffer = status.offer?.takeIf { !status.deferred }
+        findViewById<View>(R.id.voice_offer).visibility = if (homeOffer != null) View.VISIBLE else View.GONE
+        if (homeOffer != null) {
+            val ver = voiceLabel(homeOffer.version)
+            val size = voiceSize(homeOffer.bytes)
+            findViewById<TextView>(R.id.voice_offer_text).text = getString(R.string.voice_ready, ver, size)
+            findViewById<TextView>(R.id.voice_offer_error).apply {
+                visibility = if (status.error) View.VISIBLE else View.GONE
+                if (status.error) setText(R.string.voice_update_failed)
+            }
+            findViewById<Button>(R.id.voice_update).apply {
+                isEnabled = !status.busy
+                setText(if (status.busy) R.string.voice_updating else R.string.voice_update)
+                contentDescription = if (status.busy) getString(R.string.voice_updating) else getString(R.string.voice_update_said, ver, size)
+            }
+            findViewById<Button>(R.id.voice_not_now).apply {
+                isEnabled = !status.busy
+                contentDescription = getString(R.string.voice_not_now_said)
+            }
+        }
+
+        val deferredOffer = status.offer?.takeIf { status.deferred }
+        val prev = status.previousVersion
+        val showManage = deferredOffer != null || prev != null
+        findViewById<View>(R.id.voice_manage).visibility = if (showManage) View.VISIBLE else View.GONE
+        if (showManage) {
+            findViewById<TextView>(R.id.voice_manage_text).text = when {
+                deferredOffer != null && prev != null ->
+                    getString(R.string.voice_using_and_deferred, voiceLabel(status.activeVersion), voiceLabel(deferredOffer.version), voiceSize(deferredOffer.bytes))
+                deferredOffer != null ->
+                    getString(R.string.voice_deferred, voiceLabel(deferredOffer.version), voiceSize(deferredOffer.bytes))
+                else ->
+                    getString(R.string.voice_using, voiceLabel(status.activeVersion))
+            }
+            findViewById<TextView>(R.id.voice_manage_error).apply {
+                when {
+                    deferredOffer != null && status.error -> { visibility = View.VISIBLE; setText(R.string.voice_update_failed) }
+                    status.rollbackError -> { visibility = View.VISIBLE; setText(R.string.voice_rollback_failed) }
+                    else -> visibility = View.GONE
+                }
+            }
+            findViewById<Button>(R.id.voice_manage_update).apply {
+                visibility = if (deferredOffer != null) View.VISIBLE else View.GONE
+                if (deferredOffer != null) {
+                    val ver = voiceLabel(deferredOffer.version)
+                    val size = voiceSize(deferredOffer.bytes)
+                    isEnabled = !status.busy
+                    setText(if (status.busy) R.string.voice_updating else R.string.voice_update)
+                    contentDescription = if (status.busy) getString(R.string.voice_updating) else getString(R.string.voice_update_said, ver, size)
+                }
+            }
+            findViewById<Button>(R.id.voice_rollback).apply {
+                visibility = if (prev != null) View.VISIBLE else View.GONE
+                if (prev != null) {
+                    isEnabled = !status.busy
+                    contentDescription = getString(R.string.voice_rollback_said, voiceLabel(prev))
+                }
+            }
         }
     }
 

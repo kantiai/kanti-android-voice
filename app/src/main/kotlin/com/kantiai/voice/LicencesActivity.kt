@@ -47,7 +47,7 @@ class LicencesActivity : Activity() {
     private fun showVersion() {
         val app = packageManager.getPackageInfo(packageName, 0).versionName
         val v = Engine.version
-        val label = "${v / 10000}.${v / 100 % 100}.${v % 100}"
+        val label = voiceLabel(v)
         val note = if (v > BUILTIN) getString(R.string.voice_updated) else ""
         findViewById<TextView>(R.id.version).text = getString(R.string.version, app, label, note)
     }

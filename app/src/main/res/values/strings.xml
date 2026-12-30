@@ -31,7 +31,7 @@
     <string name="page_body">Select text and choose Read with Kanti if the menu offers it. Or tap Share, then Read aloud with Kanti. Share a page to hear the article. Share a note to hear the words first, then choose a link to open.</string>
     <string name="go_on">Continue reading</string>
     <string name="reading_now">Reading now</string>
-    <string name="promise">No account, no ads, no tracking. Kanti reads on your phone. It goes online to open pages, check for voice updates at most once a day and download new versions of the voice.</string>
+    <string name="promise">No account, no ads, no tracking. Kanti reads on your phone. It goes online to open pages, check for voice updates at most once a day and download a new voice only when you tap Update.</string>
 
     <string name="back">Back</string>
     <string name="play">Play</string>
@@ -55,6 +55,19 @@
     <string name="voice_base" translatable="false">https://kantiai.com/voices/v1/</string>
     <string name="version">Version %1$s\nKanti Tiny %2$s%3$s</string>
     <string name="voice_updated">\nA newer voice is in use.</string>
+    <string name="voice_ready">New voice %1$s is ready (%2$s)</string>
+    <string name="voice_update">Update</string>
+    <string name="voice_not_now">Not now</string>
+    <string name="voice_updating">Updating voice…</string>
+    <string name="voice_update_failed">Could not update the voice. Keeping the current voice.</string>
+    <string name="voice_update_said">Update to voice %1$s, %2$s</string>
+    <string name="voice_not_now_said">Not now, keep current voice</string>
+    <string name="voice_using">Using voice %1$s</string>
+    <string name="voice_deferred">Voice %1$s is ready (%2$s)</string>
+    <string name="voice_using_and_deferred">Using voice %1$s. Voice %2$s is ready (%3$s).</string>
+    <string name="voice_rollback">Go back to the previous voice</string>
+    <string name="voice_rollback_said">Go back to the previous voice, %1$s</string>
+    <string name="voice_rollback_failed">Could not go back to the previous voice.</string>
     <string name="open_book">Open a PDF or book</string>
     <string name="pick_lost">This phone has no file picker. Share a file with Kanti instead.</string>
     <string name="empty_book">This file is empty.</string>
