@@ -45,6 +45,17 @@ class BookTextTest {
             assertNull(it.find(Position(0, -1), true))
         }
     }
+    @Test fun figureLabelsStayOutOfTheLeftParagraph() {
+        val points = listOf(Glyph(120f, 119f, 50f, 10f, "Abstract"), Glyph(330f, 120f, 55f, 8f, "Figure")) +
+            (0..4).flatMap {
+                val y = 130f + 15f * it
+                listOf(Glyph(50f, y, 220f, 10f, "Left$it."), Glyph(315f, y, 220f, 10f, "Right$it."))
+            }
+        val s = PdfLayout(points, 600f, 800f).prose(emptyList())
+        assertTrue(s, s.indexOf("Figure") > s.indexOf("Left4"))
+        assertTrue(s, s.indexOf("Figure") < s.indexOf("Right0"))
+    }
+
     @Test fun columns() {
         val points = (0..4).flatMap {
             val y = 130f + 15f * it

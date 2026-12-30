@@ -107,7 +107,7 @@ internal fun textChunks(
                 out.setLength(start)
             } else if (fence) out.setLength(start)
         }
-        if (out.length >= 16384 || (out.length >= 12000 && (out.last() == '\n' ||
+        if (out.length >= 16384 || (out.length >= 15000 && c.isWhitespace()) || (out.length >= 12000 && (out.last() == '\n' ||
                 (out.last() == ' ' && out[out.length - 2] in ".?!")))) {
             if (out.last().isHighSurrogate()) continue
             val text = clean()

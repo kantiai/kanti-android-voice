@@ -2,6 +2,8 @@ package com.kantiai.voice
 
 import android.content.Context
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
@@ -31,6 +33,14 @@ internal class Pdf private constructor(private val doc: PDDocument, fallback: St
         if (page.hasContents()) {
             object : PDFTextStripper() {
                 private var chars = 0
+                private var operations = 0
+                private val started = System.nanoTime()
+
+                override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
+                    if (++operations % 256 == 0) limit(operations < 300000 && System.nanoTime() - started < 8_000_000_000L)
+                    super.processOperator(operator, operands)
+                }
+
                 init {
                     startPage = 0
                     endPage = 0
@@ -56,6 +66,19 @@ internal class Pdf private constructor(private val doc: PDDocument, fallback: St
     override fun block(at: Position): String? {
         if (at.block != 0) return null
         val i = at.unit
+        val text = prose(i)
+        if (text.isEmpty()) return text
+        // Join a split word at a page turn too. The suffix is spoken on
+        // the earlier page and removed on the next, even on a direct seek.
+        val suffix = if (i > 0 && text.first().isLowerCase() && prose(i - 1).endsWith('-'))
+            text.takeWhile { it.isLetter() } else ""
+        val next = if (i + 1 < count && text.endsWith('-') && text.getOrNull(text.lastIndex - 1)?.isLetter() == true)
+            prose(i + 1).takeIf { it.firstOrNull()?.isLowerCase() == true }?.takeWhile { it.isLetter() }.orEmpty() else ""
+        val body = text.removePrefix(suffix).trimStart()
+        return if (next.isEmpty()) body else body.dropLast(1) + next
+    }
+
+    private fun prose(i: Int): String {
         val page = layout(i)
         val neighbours = listOf(i - 1, i + 1, if (i < 2) i + 2 else i - 2)
             .filter { it in 0 until count }.map(::layout)

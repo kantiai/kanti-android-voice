@@ -60,8 +60,10 @@ internal class PdfLayout(glyphs: List<Glyph>, width: Float, private val height: 
         val cut = right.map { it.x }.sorted()[right.size / 3] - 2f
         val span = lines.filter { it.x < cut - 6f && it.right > cut + 4f }
         if (span.size > minOf(left.size, right.size)) return lines
-        val top = minOf(left.first().y, right.first().y)
-        val bottom = maxOf(left.last().y, right.last().y)
+        // Include the short heading and figure labels directly above the
+        // first full line. A chart at upper right belongs after the left text.
+        val top = minOf(left.first().y, right.first().y) - 36f
+        val bottom = maxOf(left.last().y, right.last().y) + 16f
         val out = ArrayList<Row>()
         val delayed = ArrayList<Row>()
         for (line in lines) {
@@ -80,7 +82,8 @@ internal class PdfLayout(glyphs: List<Glyph>, width: Float, private val height: 
 
     private fun margin(r: Row) = r.y < height * .115f || r.y > height * .89f
     private fun key(r: Row) = digits.replace(r.text.lowercase(), "#")
-    private val running = rows.filter { margin(it) && it.text.length <= 110 }
+    private val running = rows.filter { margin(it) && it.text.length <= 110 }.groupBy(::key)
+        .mapValues { (_, group) -> group.take(12).map { it.y } }
 
     fun prose(neighbours: List<PdfLayout>): String {
         val out = StringBuilder()
@@ -89,7 +92,7 @@ internal class PdfLayout(glyphs: List<Glyph>, width: Float, private val height: 
             if (margin(r)) {
                 if (folio.matches(r.text)) continue
                 if (r.text.length <= 110 && neighbours.any { page ->
-                    page.running.any { abs(it.y - r.y) < 4 && key(it) == key(r) }
+                    page.running[key(r)].orEmpty().any { abs(it - r.y) < 4 }
                 }) continue
             }
             val p = previous
