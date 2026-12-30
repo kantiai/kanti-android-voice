@@ -24,6 +24,7 @@ object Engine {
     private val gate = Object()
     private var readers = 0
     private var second = false
+    @Volatile internal var versionChanged: (() -> Unit)? = null
     @Volatile var version = BUILTIN
         private set
 
@@ -47,11 +48,14 @@ object Engine {
         }
     }
 
-    internal fun activate(number: Int) = synchronized(gate) {
-        while (readers > 0) gate.wait()
-        second = !second
-        version = number
-        pace = 0f
+    internal fun activate(number: Int) {
+        synchronized(gate) {
+            while (readers > 0) gate.wait()
+            second = !second
+            version = number
+            pace = 0f
+        }
+        versionChanged?.invoke()
     }
 
     /** A number for one sentence or a group of sentences. A later number is not touched when an earlier one is stopped. */

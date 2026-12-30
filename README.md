@@ -25,6 +25,8 @@ You need JDK 17, the Android SDK (platform 36), NDK 27.1.12297006 and CMake 3.22
 
 The release build is signed with your debug key. To use your own key, add a `keystore.properties` file next to this one with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
 
+For signed voice updates, put the public P-256 key (X.509 SubjectPublicKeyInfo DER) in `app/src/main/assets/voice.der` before building. Without that file the built-in voice works and the app skips updates. Never put the signing key in the app.
+
 ## Test it
 
 ```sh
@@ -42,6 +44,7 @@ The phone tests make 50 sentences with Tiny and compare every sample with the re
 | `app/src/main/cpp/kanti_jni.c` | The bridge to Kotlin. The engine keeps its memory in place, so one sentence is made at a time. |
 | `text/Sentences.kt`, `Spoken.kt`, `Script.kt` | Split long text into sentences, turn dates, money and units into words, and set the pauses. |
 | `Player.kt` | Makes the next lines while the current one plays, so there is no wait between sentences. |
+| `VoiceIndex.kt`, `VoiceStore.kt`, `VoiceUpdates.kt` | Check a signed voice index at most once a day, try a new voice separately and keep the previous one. |
 | `VoiceService.kt` | Kanti as a voice of the phone. |
 | `Page.kt`, `Reader.kt`, `ReadingService.kt` | Load one shared page, keep its article, and read it with the screen off. |
 
@@ -53,7 +56,7 @@ The phone tests make 50 sentences with Tiny and compare every sample with the re
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). In short: the app sends nothing to us, and goes online only to open a page you share.
+See [PRIVACY.md](PRIVACY.md). Shared pages and voice updates use the internet. The text you ask Kanti to read stays on the phone.
 
 ## Licence
 

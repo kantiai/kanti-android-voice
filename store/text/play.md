@@ -7,7 +7,7 @@ Kanti Voice: Text to Speech
 Listen to English text and web pages, even with your screen off.
 
 ## Full description
-Kanti Voice reads English text aloud on your Android phone. The APK download is about 1.4 MB and includes the voice. Once installed, it can read text without an internet connection.
+Kanti Voice reads English text aloud on your Android phone. The download includes the voice. Once installed, it can read text without an internet connection.
 
 To listen to an article, tap Share in your browser and choose “Read aloud with Kanti”. Kanti opens the link and highlights each sentence as it reads. Tap a sentence to start there. If a page requires a sign-in, select the text and share it instead.
 
@@ -15,7 +15,7 @@ You can change the speed from half to three times the normal pace. Reading conti
 
 To use Kanti with TalkBack, maps or other apps that use the system voice, open voice settings in Kanti and choose Kanti Voice as your preferred engine.
 
-The app is free and open source. Your text stays on your phone. Kanti only goes online to open a link you share. There are no ads, trackers or accounts.
+The app is free and open source. Your text stays on your phone. Kanti goes online for shared pages and voice updates. There are no ads, trackers or accounts.
 
 ## What is new in 1.0.1
 Version numbers such as 1.2.3 are read as "one point two point three". Shared links that end in a bracket now open the right page.

@@ -93,6 +93,7 @@ class VoiceStoreTest {
         assertThrows(AssertionError::class.java) { process().run(time, true) }
         crash = false
         app.run(time, false)
+        assertEquals(1, tmp.root.listFiles()!!.count { it.extension == "ktv" })
         assertEquals(BUILTIN, version)
         serve(3, 10003)
         assertThrows(Exception::class.java) { process().run(time, true) }

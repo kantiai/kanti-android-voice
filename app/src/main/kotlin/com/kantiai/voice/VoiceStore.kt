@@ -94,6 +94,7 @@ internal class VoiceStore(
                 } catch (e: Exception) {
                     log("cached voice rejected: ${e.message}")
                 }
+                if (interrupted != null) collect(p)
                 if (!checkNetwork) return
                 val last = p.getProperty("checked")?.toLong()
                 if (last != null && now - last < 86_400_000L) return

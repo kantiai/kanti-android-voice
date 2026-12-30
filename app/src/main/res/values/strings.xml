@@ -25,7 +25,7 @@
     <string name="page_body">In your browser, tap Share, then Read aloud with Kanti. It keeps reading when the screen is off.</string>
     <string name="go_on">Continue reading</string>
     <string name="reading_now">Reading now</string>
-    <string name="promise">No account, no ads, no tracking. Kanti goes online only to open a page you share.</string>
+    <string name="promise">No account, no ads, no tracking. Kanti goes online for shared pages and voice updates.</string>
 
     <string name="back">Back</string>
     <string name="play">Play</string>
@@ -47,6 +47,6 @@
     <plurals name="minutes"><item quantity="one">%d minute</item><item quantity="other">%d minutes</item></plurals>
     <string name="source_code">Source code</string>
     <string name="voice_base" translatable="false">https://kantiai.com/voices/v1/</string>
-    <string name="version">Version %1$s\nKanti Tiny %2$s</string>
-    <string name="voice_updated">A newer voice is in use.</string>
+    <string name="version">Version %1$s\nKanti Tiny %2$s%3$s</string>
+    <string name="voice_updated">\nA newer voice is in use.</string>
 </resources>

@@ -31,7 +31,23 @@ class RemoteVoiceTest {
         assumeTrue(args.containsKey("sample"))
         val expected = args.getString("sample")
         val version = args.getString("version")!!.toInt()
-        if (!args.containsKey("serviceFirst")) launch()
+        if (args.containsKey("boundary")) {
+            Engine.open()
+            Engine.sentence {
+                launch()
+                val first = Engine.raw("Good morning.", Engine.ticket())!!
+                assertTrue(first.size > 5000)
+                val state = File(dir, "state")
+                val limit = android.os.SystemClock.elapsedRealtime() + 15000
+                while (android.os.SystemClock.elapsedRealtime() < limit) {
+                    if (state.exists() && state.readLines().any { it.startsWith("current=") }) break
+                    Thread.sleep(25)
+                }
+                assertTrue(state.readLines().any { it.startsWith("current=") })
+                assertEquals(BUILTIN, Engine.version)
+                assertArrayEquals(first, Engine.raw("Good morning.", Engine.ticket()))
+            }
+        } else if (!args.containsKey("serviceFirst")) launch()
         val ready = CountDownLatch(1)
         var status = -1
         val tts = TextToSpeech(app, { status = it; ready.countDown() }, app.packageName)

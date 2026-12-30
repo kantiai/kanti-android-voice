@@ -35,11 +35,21 @@ class LicencesActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Engine.versionChanged = { runOnUiThread { showVersion() } }
+        showVersion()
+    }
+
+    override fun onPause() {
+        Engine.versionChanged = null
+        super.onPause()
+    }
+
+    private fun showVersion() {
         val app = packageManager.getPackageInfo(packageName, 0).versionName
         val v = Engine.version
         val label = "${v / 10000}.${v / 100 % 100}.${v % 100}"
-        findViewById<TextView>(R.id.version).text = getString(R.string.version, app, label) +
-            if (v > BUILTIN) "\n" + getString(R.string.voice_updated) else ""
+        val note = if (v > BUILTIN) getString(R.string.voice_updated) else ""
+        findViewById<TextView>(R.id.version).text = getString(R.string.version, app, label, note)
     }
 
     private companion object {
