@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The device test corpus is served by a local, separate test package. -->
+    <queries>
+        <provider android:authorities="org.example.notebook.books" />
+    </queries>
+</manifest>

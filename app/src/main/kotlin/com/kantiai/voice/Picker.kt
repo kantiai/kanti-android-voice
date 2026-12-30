@@ -11,7 +11,10 @@ internal fun Activity.browse() {
         .setType("*/*")
         .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
         .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "application/epub+zip", "text/plain", "text/html", "text/markdown", "text/x-markdown", "application/xhtml+xml"))
-    try { startActivityForResult(pick, PICK_BOOK) }
+    try {
+        startActivityForResult(pick, PICK_BOOK)
+        Reader.preparePicker()
+    }
     catch (e: ActivityNotFoundException) { Toast.makeText(this, R.string.pick_lost, Toast.LENGTH_LONG).show() }
 }
 

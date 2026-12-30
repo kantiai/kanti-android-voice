@@ -39,7 +39,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         super.onCreate(state)
         Reader.attach(this)
         setContentView(R.layout.main)
-        fit(findViewById(R.id.root), findViewById(R.id.scroll))
+        fit(findViewById(R.id.root))
         bars = findViewById(R.id.bars); words = findViewById(R.id.words); say = findViewById(R.id.say)
         say.setOnClickListener { if (player.active || waiting) hush() else speak() }
 
@@ -138,6 +138,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
     }
 
     // ---- the last page ----
+    override val wantsLevels = false
     override fun onReader() {
         player.speed = Reader.speed
         val r = Reader.reading

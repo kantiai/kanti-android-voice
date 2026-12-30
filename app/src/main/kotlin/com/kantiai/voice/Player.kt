@@ -27,6 +27,7 @@ class Player(private val listener: Listener) {
         fun onError(problem: Exception)
     }
 
+    @Volatile internal var levelsEnabled = true
     @Volatile var speed = 1f
     private val main = Handler(Looper.getMainLooper())
     private var run: Run? = null
@@ -176,8 +177,10 @@ class Player(private val listener: Listener) {
                             val n = minOf(BLOCK, part.size - at)
                             tempo.set(speed)
                             write(tempo.put(part, at, n, false))
-                            val level = level(part, at, n)
-                            main.postDelayed({ if (run === this && !paused) listener.onLevel(level) }, late())
+                            if (levelsEnabled) {
+                                val level = level(part, at, n)
+                                main.postDelayed({ if (run === this && !paused) listener.onLevel(level) }, late())
+                            }
                             at += n
                         }
                     }

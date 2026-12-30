@@ -42,7 +42,10 @@ open class ReadActivity : Activity(), Reader.Watcher {
         // The worker can prepare a long selection while Android inflates the controls.
         if (state == null) take(intent) else request = state.getInt("request", -1)
         setContentView(R.layout.read)
-        fit(findViewById(R.id.root), findViewById(R.id.panel))
+        val root = findViewById<View>(R.id.root)
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
+            fit(root)
+        else fit(root, findViewById(R.id.panel))
         list = findViewById(R.id.text); bars = findViewById(R.id.bars); waiting = findViewById(R.id.waiting)
         list.adapter = pages
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -309,7 +312,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
         val current = shown
         list.post {
             if (shown !== current || Reader.reading !== current) return@post
-            val space = list.height / 4
+            val space = if (resources.configuration.fontScale >= 1.5f) 0 else list.height / 4
             val row = list.getChildAt(at - list.firstVisiblePosition) as? TextView
             val layout = row?.layout
             if (row == null || layout == null) {

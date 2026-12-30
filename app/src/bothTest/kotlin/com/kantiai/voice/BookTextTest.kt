@@ -65,6 +65,26 @@ class BookTextTest {
         assertTrue(s, s.indexOf("Right0") > s.indexOf("Left4"))
         assertTrue(s, s.endsWith("Right4."))
     }
+    @Test fun loadOnlyNecessaryNeighbours() {
+        fun page(head: String?) = PdfLayout(
+            listOfNotNull(head?.let { Glyph(50f, 44f, 120f, 10f, it) }, Glyph(50f, 120f, 165f, 10f, "Story.")),
+            600f, 800f
+        )
+        var decoded = 0
+        val neighbours = sequence {
+            decoded++
+            yield(page("Left"))
+            decoded++
+            yield(page("Right"))
+        }.asIterable()
+        assertEquals("Story.", page(null).prose(neighbours))
+        assertEquals(0, decoded)
+        assertEquals("Story.", page("Left").prose(neighbours))
+        assertEquals(1, decoded)
+        assertEquals("Story.", page("Right").prose(neighbours))
+        assertEquals(3, decoded)
+    }
+
     @Test fun removeMarginsJoinLigaturesAndHyphens() {
         fun page(n: Int) = PdfLayout(listOf(
             Glyph(50f, 42f, 200f, 10f, "Journal $n"),

@@ -73,6 +73,7 @@ class ReadingService : Service(), Reader.Watcher {
         return START_NOT_STICKY
     }
 
+    override val wantsLevels = false
     override fun onReader() {
         main.removeCallbacks(rest)
         if (Reader.playing) {

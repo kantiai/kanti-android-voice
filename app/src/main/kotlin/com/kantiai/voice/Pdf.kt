@@ -80,14 +80,23 @@ internal class Pdf private constructor(private val doc: PDDocument, fallback: St
 
     private fun prose(i: Int): String {
         val page = layout(i)
+        // Most pages have no running text, or a header shared with the
+        // adjacent page. Decode a third page only for alternating headers.
         val neighbours = listOf(i - 1, i + 1, if (i < 2) i + 2 else i - 2)
-            .filter { it in 0 until count }.map(::layout)
-        return page.prose(neighbours)
+            .filter { it in 0 until count }
+        return page.prose(neighbours.asSequence().map(::layout).asIterable())
     }
 
     override fun close() = doc.close()
 
     companion object {
+        // Load the bundled standard font metrics while the system picker is open.
+        fun warm(context: Context) {
+            PDFBoxResourceLoader.init(context.applicationContext)
+            com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA.getWidth(65)
+            PDFTextStripper()
+        }
+
         fun open(context: Context, file: File, fallback: String): Pdf {
             PDFBoxResourceLoader.init(context.applicationContext)
             val memory = MemoryUsageSetting.setupMixed(4L shl 20, 64L shl 20).setTempDir(context.cacheDir)

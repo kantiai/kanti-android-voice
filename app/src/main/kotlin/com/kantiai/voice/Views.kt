@@ -74,7 +74,8 @@ class BarsView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
             paint.alpha = (255 * (now[i] * 12).coerceIn(0f, 1f)).toInt()
             canvas.drawLine(x, height / 2f - h, x, height / 2f + h, paint)
         }
-        if (moving) postInvalidateOnAnimation()
+        // Active playback already delivers fresh levels 30 times a second.
+        if (moving && (waiting || !speaking)) postInvalidateOnAnimation()
     }
 
     private companion object { const val MANY = 31 }

@@ -85,7 +85,7 @@ internal class PdfLayout(glyphs: List<Glyph>, width: Float, private val height: 
     private val running = rows.filter { margin(it) && it.text.length <= 110 }.groupBy(::key)
         .mapValues { (_, group) -> group.take(12).map { it.y } }
 
-    fun prose(neighbours: List<PdfLayout>): String {
+    fun prose(neighbours: Iterable<PdfLayout>): String {
         val out = StringBuilder()
         var previous: Row? = null
         for (r in rows) {

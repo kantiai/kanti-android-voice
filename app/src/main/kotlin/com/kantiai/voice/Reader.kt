@@ -22,7 +22,11 @@ object Reader : Player.Listener {
         data class Failed(val message: String, val again: Boolean) : State
         data object Ready : State
     }
-    interface Watcher { fun onReader() {}; fun onLevel(level: Float) {} }
+    interface Watcher {
+        val wantsLevels get() = true
+        fun onReader() {}
+        fun onLevel(level: Float) {}
+    }
 
     var state: State = State.Empty; private set
     var reading: Reading? = null; private set
@@ -72,8 +76,15 @@ object Reader : Player.Listener {
         private set
     internal val request get() = asked
 
-    fun watch(w: Watcher) { watchers += w; w.onReader() }
-    fun unwatch(w: Watcher) { watchers -= w }
+    fun watch(w: Watcher) {
+        watchers += w
+        player.levelsEnabled = watchers.any { it.wantsLevels }
+        w.onReader()
+    }
+    fun unwatch(w: Watcher) {
+        watchers -= w
+        player.levelsEnabled = watchers.any { it.wantsLevels }
+    }
     private fun tell() = watchers.toList().forEach { it.onReader() }
 
     /** Called by every screen first. Brings back the last text after the phone ended the app. */
@@ -97,6 +108,15 @@ object Reader : Player.Listener {
             if (mine != asked) return@execute
             val source = if (selection) Incoming.selected(text) else Incoming.shared(text, subject)
             read(source, mine)
+        }
+    }
+
+    private var warmed = false
+    internal fun preparePicker() {
+        if (warmed) return
+        warmed = true
+        prepare.execute {
+            runCatching { Pdf.warm(app) }.onFailure { Log.w("Kanti", "PDF warmup unavailable", it) }
         }
     }
 
@@ -125,7 +145,16 @@ object Reader : Player.Listener {
                 prepare.execute {
                     runCatching { library.keep(item) }.onFailure { Log.w("Kanti", "Book position unavailable", it) }
                 }
-                if (saved == null) { savePlace(); play() } else tell()
+                if (saved == null) {
+                    files.execute {
+                        // The private book now replaces the previously shared note.
+                        for (file in listOf(textFile, placeFile)) {
+                            if (file.exists() && !file.delete()) Log.w("Kanti", "Previous note cleanup failed")
+                        }
+                    }
+                    savePlace()
+                    play()
+                } else tell()
             }
         } catch (e: Throwable) {
             Log.w("Kanti", "Book open failed: ${e.javaClass.simpleName}")
