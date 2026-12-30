@@ -1,27 +1,27 @@
 # Google Play text
 
 ## App name
-Kanti Voice: Text to Speech
+Kanti Voice: Read Pages Aloud
 
 ## Short description
-Listen to English text and web pages, even with your screen off.
+Hear English articles with the screen off. Start in your browser's Share menu.
 
 ## Full description
-Kanti Voice reads English text aloud on your Android phone. The download includes the voice. Once installed, it can read text without an internet connection.
+Open an English article in your browser. Tap Share and choose Kanti Voice. Look for the words "Read aloud with Kanti".
 
-To listen to an article, tap Share in your browser and choose “Read aloud with Kanti”. Kanti opens the link and highlights each sentence as it reads. Tap a sentence to start there. If a page requires a sign-in, select the text and share it instead.
+Kanti highlights each sentence as it reads. Tap a sentence to start there. Use the slider to change the reading speed. Turn off the screen and keep listening. You can pause or skip sentences from the lock screen.
 
-You can change the speed from half to three times the normal pace. Reading continues when you turn off the screen. You can pause or skip sentences from the lock screen or your headphones. Kanti saves your place so you can return to the article later.
+To hear part of an email or a page, select the words and choose "Read with Kanti" in apps that offer it. You can also share text with Kanti. If a note has links in the text, Kanti reads the note first. Tap "Open linked page" to choose a link.
 
-To use Kanti with TalkBack, maps or other apps that use the system voice, open voice settings in Kanti and choose Kanti Voice as your preferred engine.
+Kanti reads text offline on your phone. It goes online to open pages you share or choose, check for voice updates at most once a day and download new versions of the voice.
 
-The app is free and open source. Your text stays on your phone. Kanti goes online for shared pages and voice updates. There are no ads, trackers or accounts.
+Want to use Kanti in other apps? In Kanti Voice, tap Open voice settings, then Preferred engine. Choose Kanti Voice. Apps that use Android's speech settings can now use the same voice.
 
-## What is new in 1.0.1
-Version numbers such as 1.2.3 are read as "one point two point three". Shared links that end in a bracket now open the right page.
+Kanti Voice is free and open source. No account, ads or tracking.
+https://github.com/kantiai/kanti-android-voice
 
-## What was new in 1.0.0
-You can listen to shared articles and text or use Kanti as your Android system voice.
+## What is new in 1.0.2
+Select words in an app that offers Read with Kanti and hear them right away. When you share a note with links, Kanti reads the note first. You choose which page to open. Kanti can now update the voice without an app update.
 
 ## Category and tags
 Tools, Text to speech, Accessibility

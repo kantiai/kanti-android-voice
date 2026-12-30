@@ -3,6 +3,8 @@
 A free, open source English voice for Android. It speaks on the phone, with no connection.
 
 - **A voice for every app.** Choose Kanti in Android's text-to-speech settings. Reader apps, maps and TalkBack then speak with it.
+- **Read a selection.** Select English text and choose *Read with Kanti* in apps that offer it. Kanti starts reading right away, even if the selection is a link. Stop or Back returns you to the original text.
+- **Share a note.** Hear the words first. Tap *Open linked page* to choose a link. A web address on its own or on a separate line below a short title opens as a page. Tap *Read shared text* to hear the original words instead.
 - **Read a page aloud.** In your browser, tap Share, then *Read aloud with Kanti*. It finds the article, marks the sentence you hear and keeps reading with the screen off. Pause and skip on the lock screen.
 
 No account, no ads, no tracking. The app needs Android 8 or newer.
@@ -11,8 +13,8 @@ No account, no ads, no tracking. The app needs Android 8 or newer.
 
 ## Use it
 
-1. Install it from [Google Play](https://play.google.com/store/apps/details?id=com.kantiai.voice). Or download `KantiVoice-1.0.1.apk` from [Releases](https://github.com/kantiai/kanti-android-voice/releases/latest) (1.4 MB). Then open it.
-2. Tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
+1. Install it from [Google Play](https://play.google.com/store/apps/details?id=com.kantiai.voice). Or download `KantiVoice-1.0.2.apk` from [Releases](https://github.com/kantiai/kanti-android-voice/releases/latest). Then open it.
+2. To use Kanti as your phone’s voice, tap **Open voice settings**, then **Preferred engine**, then **Kanti Voice**.
 
 ## Build it
 
@@ -25,7 +27,7 @@ You need JDK 17, the Android SDK (platform 36), NDK 27.1.12297006 and CMake 3.22
 
 The release build is signed with your debug key. To use your own key, add a `keystore.properties` file next to this one with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Git ignores it.
 
-For signed voice updates, put the public P-256 key (X.509 SubjectPublicKeyInfo DER) in `app/src/main/assets/voice.der` before building. Without that file the built-in voice works and the app skips updates. Never put the signing key in the app.
+The public key for voice updates is in `app/src/main/assets/voice.der`. The bundled voice works offline. Never put the signing key in the app.
 
 ## Test it
 
@@ -56,7 +58,7 @@ The phone tests make 50 sentences with Tiny and compare every sample with the re
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md). Shared pages and voice updates use the internet. The text you ask Kanti to read stays on the phone.
+See [PRIVACY.md](PRIVACY.md). Pages you open and voice updates use the internet. Kanti checks for updates at most once a day when you use the app or system voice. Speech stays on your phone.
 
 ## Licence
 

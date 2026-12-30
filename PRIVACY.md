@@ -2,14 +2,22 @@
 
 30 December 2026
 
-Kanti Voice speaks on your phone. Your text and speech stay there.
+Kanti Voice turns English text into speech on your phone. The voice comes with the app and works offline.
 
-- **What you type and what is read** stays on your phone. Kanti Tiny is part of the app and works with no connection.
-- **When you share a link,** the app opens that one page, the way a browser does. The website sees a normal visit: your IP address and the name "KantiVoice". The app sends no cookies and does not sign in anywhere.
-- **Voice updates** are checked at most once a day when the app or system voice starts, on Wi-Fi or mobile data. An update check and any voice download let kantiai.com see the internet address of the connection and the name "KantiVoice". The requests carry no text, cookies or device identifiers. The app checks the signature and tries the voice on the phone.
-- **The last text you read** and your place in it are kept on your phone, so you can go on later. A new text replaces it. The app also saves your reading speed and voice setting on the phone. Remove the app, or clear its storage in Android's settings, and it is gone. It is left out of Android backups.
-- **There are no ads, no analytics, no crash reports and no accounts.**
+## Your words
 
-The app asks Android for these permissions: internet (to open a page you share and check for voice updates), and a playback service and wake lock (to keep reading with the screen off).
+Kanti reads what you type, the text other apps ask it to speak and the words you select with Read with Kanti. It does this on your phone. Selecting a web address reads it aloud without opening it. Kanti does not change your selection or read your clipboard.
 
-Questions: desk@kantiai.com
+Kanti keeps the last text you read and your place on your phone so you can continue later. A new reading replaces it. Your speed and voice settings also stay on your phone. Android backups leave this data out. Clearing app storage or removing the app deletes it.
+
+## When Kanti goes online
+
+**Pages.** If you share a web address by itself or below a short title, Kanti opens the page. If you share a note with links in the text, Kanti reads the note first. It opens a link only when you choose it. The site receives the address you open, including any search terms in it. It sees your internet address and the name KantiVoice. The app can follow redirects. It sends no cookies and does not sign in.
+
+**Voice updates.** When you use the app or the system voice, Kanti checks for updates at most once a day. It can download a new version of the voice over a wireless or mobile connection. The update server at kantiai.com sees your internet address and the name KantiVoice. These requests include no reading text, speech, cookies or device identifiers. Kanti checks the signature and tests the voice on your phone before using it.
+
+The app uses internet access for pages and voice updates. A playback service and a wake lock let it read with the screen off.
+
+There are no ads, analytics, crash reports or accounts.
+
+For questions, email desk@kantiai.com.
