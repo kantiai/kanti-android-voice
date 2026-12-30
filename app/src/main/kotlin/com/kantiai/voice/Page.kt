@@ -1,11 +1,17 @@
 package com.kantiai.voice
 
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
+import java.util.zip.GZIPInputStream
 
 /** Something to read: a title, where it came from, and its paragraphs with a line break between them. */
 data class Reading(val title: String, val source: String, val text: String)
@@ -13,8 +19,13 @@ data class Reading(val title: String, val source: String, val text: String)
 /** Why a page cannot be read, in words for the person who shared it. */
 class PageProblem(message: String, val again: Boolean) : IOException(message)
 
-/** Recognize addresses in shared text and extract words from local markup. */
+/**
+ * Loads the one page a person shared and keeps its title and its text. No scripts run, no pictures or other files are loaded,
+ * no cookies are kept and nobody signs in. A page that shows its text only after a sign-in stays unread.
+ */
 object Page {
+    private const val AGENT = "Mozilla/5.0 (Linux; Android; Mobile) KantiVoice/1.0 (+https://kantiai.com)"
+    private const val MOST = 8 * 1024 * 1024
     private val LINK = Regex("""https?://[^\s\p{Z}<>"“”]+""", RegexOption.IGNORE_CASE)
 
     private val BETWEEN_LINKS = Regex("""[,;](?=https?://)""", RegexOption.IGNORE_CASE)
@@ -64,6 +75,68 @@ object Page {
             end--
         }
         return link.substring(0, end)
+    }
+
+    fun load(link: String): Reading {
+        var url = secure(link)
+        repeat(6) {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.instanceFollowRedirects = false
+                c.connectTimeout = 15_000; c.readTimeout = 20_000
+                c.setRequestProperty("User-Agent", AGENT)
+                c.setRequestProperty("Accept", "text/html,application/xhtml+xml,text/plain;q=0.9")
+                c.setRequestProperty("Accept-Language", "en")
+                c.setRequestProperty("Accept-Encoding", "gzip")
+                val code = c.responseCode
+                if (code in 300..399 && code != 304) {
+                    val to = c.getHeaderField("Location") ?: throw PageProblem("This page sent us nowhere.", false)
+                    url = secure(URI(url).resolve(to.replace(" ", "%20")).toString())
+                    return@repeat
+                }
+                when {
+                    code == 401 || code == 402 || code == 403 || code == 451 -> throw PageProblem("This page is not open to everyone, so Kanti cannot read it. You can select its text in your browser and share that.", false)
+                    code == 404 || code == 410 -> throw PageProblem("There is no page at this link.", false)
+                    code == 429 || code >= 500 -> throw PageProblem("The website is not answering right now.", true)
+                    code != 200 -> throw PageProblem("The website answered with error $code.", true)
+                }
+                val type = c.contentType?.lowercase() ?: "text/html"
+                val body = c.inputStream.let { if (c.contentEncoding.equals("gzip", true)) GZIPInputStream(it) else it }.use { stream ->
+                    val out = ByteArrayOutputStream()
+                    val block = ByteArray(32 * 1024)
+                    while (true) {
+                        val n = stream.read(block)
+                        if (n < 0) break
+                        out.write(block, 0, n)
+                        if (out.size() > MOST) throw PageProblem("This page is too big to read.", false)
+                    }
+                    out.toByteArray()
+                }
+                val charset = Regex("charset=\"?([\\w-]+)").find(type)?.groupValues?.get(1)
+                val host = URL(url).host.removePrefix("www.")
+                return when {
+                    "html" in type || "xml" in type -> article(Jsoup.parse(ByteArrayInputStream(body), charset, url), host)
+                    type.startsWith("text/") -> plain(String(body, runCatching { charset(charset ?: "utf-8") }.getOrDefault(Charsets.UTF_8)), host)
+                    else -> throw PageProblem("This link opens a file, not a page of text.", false)
+                }
+            } finally {
+                c.disconnect()
+            }
+        }
+        throw PageProblem("This page keeps sending us somewhere else.", false)
+    }
+
+    private fun secure(link: String): String {
+        val u = link.trim()
+        val s = if (u.startsWith("http://", true)) "https://" + u.substring(7) else u
+        if (!s.startsWith("https://", true)) throw PageProblem("This is not a link to a web page.", false)
+        return s.substringBefore('#')
+    }
+
+    private fun plain(text: String, host: String): Reading {
+        if (text.isBlank()) throw PageProblem("This page has no text to read.", false)
+        val title = text.lineSequence().firstOrNull { it.isNotBlank() }!!.trim().take(80)
+        return Reading(title, host, text.trim())
     }
 
     // ---- finding the article ----

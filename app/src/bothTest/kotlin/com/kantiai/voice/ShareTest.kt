@@ -74,12 +74,13 @@ class ShareTest {
         assertEquals(address, note.links.single())
     }
 
-    @Test fun readAddressesAsLocalText() {
-        assertEquals(link, Incoming.shared(link, null).spokenText)
-        val note = Incoming.shared("Bring tea. See $link", null)
-        assertEquals(note.text, note.spokenText)
-        assertEquals(link, note.choose(link).spokenText)
-        assertEquals(note.text, note.choose(link).words().spokenText)
+    @Test fun addressCanFallBackToWordsWithoutReopening() {
+        val shared = Incoming.shared(link, null)
+        assertEquals(link, shared.page)
+        val words = shared.words()
+        assertNull(words.page)
+        assertEquals(link, words.text)
+        assertEquals(shared, words.choose(link))
     }
 
     @Test fun adjacentLinksAreNotOnePage() {

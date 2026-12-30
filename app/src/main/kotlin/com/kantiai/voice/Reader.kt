@@ -19,6 +19,7 @@ object Reader : Player.Listener {
     sealed interface State {
         data object Empty : State
         data object Preparing : State
+        data class Opening(val host: String) : State
         data class Failed(val message: String, val again: Boolean) : State
         data object Ready : State
     }
@@ -232,13 +233,41 @@ object Reader : Player.Listener {
 
     private fun read(source: Incoming, mine: Int) {
         if (mine != asked) return
-        // A link is spoken as text. Never send the address or note off the device.
-        val text = source.spokenText
-        val title = source.subject?.takeIf { it.isNotEmpty() } ?: text.take(61).lineSequence().first().let {
-            if (it.length > 60) it.take(60).substringBeforeLast(' ') + "\u2026" else it
+        val link = source.page
+        if (link == null) {
+            val text = source.text
+            val title = source.subject?.takeIf { it.isNotEmpty() } ?: text.take(61).lineSequence().first().let {
+                if (it.length > 60) it.take(60).substringBeforeLast(' ') + "\u2026" else it
+            }
+            val label = if (source.selection) R.string.selected_text else R.string.shared_text
+            ready(Reading(title, app.getString(label), text), source, mine)
+            return
         }
-        val label = if (source.selection) R.string.selected_text else R.string.shared_text
-        ready(Reading(title, app.getString(label), text), source, mine)
+        main.post {
+            if (mine != asked) return@post
+            input = source
+            state = State.Opening(java.net.URL(link).host.removePrefix("www.").take(100))
+            tell()
+            load(link, source, mine)
+        }
+    }
+
+    private fun load(link: String, source: Incoming, mine: Int) {
+        thread(name = "kanti-page") {
+            val result = runCatching { Page.load(link) }
+            result.onSuccess { prepare.execute { ready(it, source, mine) } }.onFailure { e ->
+                main.post {
+                    if (mine != asked) return@post
+                    when (e) {
+                        is PageProblem -> fail(e.message!!, e.again)
+                        else -> {
+                            Log.w("Kanti", "The page did not open: ${e.javaClass.simpleName}")
+                            fail(app.getString(R.string.no_connection), true)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     internal fun reopen(source: Incoming) {
@@ -284,7 +313,7 @@ object Reader : Player.Listener {
     // ---- playing ----
     fun play() {
         val s = script ?: return
-        if (playing || state == State.Preparing) return
+        if (playing || state == State.Preparing || state is State.Opening) return
         if (state != State.Ready) input = null
         if (finished && book != null) {
             val first = (book?.source as? Epub)?.start?.takeIf { it >= 0 }

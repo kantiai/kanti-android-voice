@@ -52,7 +52,12 @@ class PageTest {
         assertEquals("https://example.com/a", Page.linkIn("https://example.com/a),"))
     }
     @Test fun onlyWebPages() {
-        for (x in listOf("file:///data/data/com.kantiai.voice/files/a", "content://x/y", "ftp://example.com/", "javascript:alert(1)"))
+        for (x in listOf("file:///data/data/com.kantiai.voice/files/a", "content://x/y", "ftp://example.com/", "javascript:alert(1)")) {
             assertNull(Page.linkIn(x))
+            try { Page.load(x); fail(x) } catch (e: PageProblem) {
+                assertEquals("This is not a link to a web page.", e.message)
+                assertFalse(e.again)
+            }
+        }
     }
 }

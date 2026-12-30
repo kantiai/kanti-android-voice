@@ -1,6 +1,6 @@
 package com.kantiai.voice
 
-/** Keep the original words available when reading an individual address aloud. */
+/** Keep the original words available even when the linked page does not open. */
 @ConsistentCopyVisibility
 internal data class Incoming private constructor(
     val text: String,
@@ -9,8 +9,6 @@ internal data class Incoming private constructor(
     val links: List<String>,
     val page: String?
 ) {
-    val spokenText get() = page ?: text
-
     fun choose(link: String): Incoming {
         require(link in links)
         return copy(page = link)

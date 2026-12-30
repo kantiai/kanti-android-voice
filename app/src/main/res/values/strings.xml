@@ -5,7 +5,7 @@
     <string name="selection">Selection</string>
     <string name="short_left">%1$d min left</string>
     <string name="selected_text">Selected text</string>
-    <string name="open_link">Read link aloud</string>
+    <string name="open_link">Open linked page</string>
     <string name="read_text">Read shared text</string>
     <string name="read_aloud">Read aloud with Kanti</string>
     <string name="licences">Licences and source code</string>
@@ -27,11 +27,11 @@
     <string name="system_on_button">Voice settings</string>
     <string name="system_lost">This phone hides its voice settings. Look for “Text-to-speech” in the Settings app.</string>
 
-    <string name="page_title">Read a selection or note</string>
-    <string name="page_body">Select words and choose Read with Kanti. Or share text with Read aloud with Kanti. To hear an article, select the text in your browser first.</string>
+    <string name="page_title">Read text or a page aloud</string>
+    <string name="page_body">Select text and choose Read with Kanti if the menu offers it. Or tap Share, then Read aloud with Kanti. Share a page to hear the article. Share a note to hear the words first, then choose a link to open.</string>
     <string name="go_on">Continue reading</string>
     <string name="reading_now">Reading now</string>
-    <string name="promise">No account, no ads, no tracking. Only voice updates use the internet. Kanti checks at most once a day.</string>
+    <string name="promise">No account, no ads, no tracking. Kanti reads on your phone. It goes online to open pages, check for voice updates at most once a day and download new versions of the voice.</string>
 
     <string name="back">Back</string>
     <string name="play">Play</string>
@@ -39,6 +39,8 @@
     <string name="next">Next sentence</string>
     <string name="previous">Previous sentence</string>
     <string name="from_here">read from here</string>
+    <string name="opening">Opening %1$s</string>
+    <string name="no_connection">This page did not open. Check your connection and try again.</string>
     <string name="again">Try again</string>
     <string name="left">About %1$s left</string>
     <string name="finished">Finished</string>
