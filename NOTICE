@@ -10,3 +10,6 @@ Kokoro 82M (Apache-2.0) was used to time the training clips. No code or weights 
 Speed and pitch are changed with the Sonic library, Copyright 2010 Bill Cox, Apache-2.0 (app/src/main/cpp/sonic).
 Web pages are read with jsoup, Copyright (c) 2009-2026 Jonathan Hedley, MIT.
 The fonts are Bricolage Grotesque and IBM Plex Sans, both under the SIL Open Font License 1.1. Their licences are in third-party/.
+
+PDF text is read with PdfBox-Android 2.0.27.0, the Android port of Apache PDFBox, Apache-2.0.
+See third-party/pdfbox.txt for the included component notices.

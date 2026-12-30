@@ -49,6 +49,9 @@ android {
         getByName("test") { kotlin.srcDirs("src/test/kotlin", "src/bothTest/kotlin"); resources.srcDir(rootProject.file("test")) }
         getByName("androidTest") { kotlin.srcDirs("src/androidTest/kotlin", "src/bothTest/kotlin"); assets.srcDir(rootProject.file("test")) }
     }
+    // Omit the large predefined East Asian CMaps. Keep Identity-H/V,
+    // embedded ToUnicode support and standard metrics for English text.
+    androidResources { ignoreAssetsPatterns += listOf("UniCNS*", "UniKS*", "UniGB*", "UniJIS*", "Adobe-*", "GBK*") }
     packaging { resources.excludes += listOf("META-INF/**/*.md", "META-INF/README*", "META-INF/LICENSE*", "META-INF/maven/**", "META-INF/versions/**", "kotlin/**", "DebugProbesKt.bin") }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     lint { abortOnError = true; warningsAsErrors = false }
@@ -65,6 +68,8 @@ val licences by tasks.registering(Copy::class) {
 tasks.named("preBuild") { dependsOn(licences) }
 
 dependencies {
+    // Text only. No certificate encryption, signing or image codecs.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") { isTransitive = false }
     implementation("org.jsoup:jsoup:1.24.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")

@@ -55,6 +55,6 @@ class LicencesActivity : Activity() {
     private companion object {
         const val SOURCE = "https://github.com/kantiai/kanti-android-voice"
         val PARTS = listOf("Kanti Voice" to "notice", "CMU Pronouncing Dictionary" to "cmudict", "Bricolage Grotesque" to "font-bricolage-grotesque",
-            "IBM Plex Sans" to "font-ibm-plex-sans", "jsoup" to "jsoup", "Apache License 2.0, for Kanti Voice and Sonic" to "apache-2.0")
+            "IBM Plex Sans" to "font-ibm-plex-sans", "jsoup" to "jsoup", "PdfBox-Android" to "pdfbox", "Apache License 2.0, for Kanti Voice, Sonic and PdfBox-Android" to "apache-2.0")
     }
 }
