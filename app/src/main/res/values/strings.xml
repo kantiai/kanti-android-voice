@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Kanti Voice</string>
+    <string name="read_selection">Read with Kanti</string>
+    <string name="selected_text">Selected text</string>
+    <string name="open_link">Open linked page</string>
+    <string name="read_text">Read shared text</string>
     <string name="read_aloud">Read aloud with Kanti</string>
     <string name="licences">Licences and source code</string>
 
@@ -21,11 +25,11 @@
     <string name="system_on_button">Voice settings</string>
     <string name="system_lost">This phone hides its voice settings. Look for “Text-to-speech” in the Settings app.</string>
 
-    <string name="page_title">Read a page aloud</string>
-    <string name="page_body">In your browser, tap Share, then Read aloud with Kanti. It keeps reading when the screen is off.</string>
+    <string name="page_title">Read text or a page aloud</string>
+    <string name="page_body">Select text and choose Read with Kanti if the menu offers it. Or tap Share, then Read aloud with Kanti. Share a page to hear the article. Share a note to hear the words first, then choose a link to open.</string>
     <string name="go_on">Continue reading</string>
     <string name="reading_now">Reading now</string>
-    <string name="promise">No account, no ads, no tracking. Kanti goes online for shared pages and voice updates.</string>
+    <string name="promise">No account, no ads, no tracking. Kanti reads on your phone. It goes online to open pages, check for voice updates at most once a day and download new versions of the voice.</string>
 
     <string name="back">Back</string>
     <string name="play">Play</string>

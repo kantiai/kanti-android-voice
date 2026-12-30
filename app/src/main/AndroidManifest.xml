@@ -42,6 +42,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Keep the result in the calling task. Never return replacement text. -->
+        <activity android:name=".SelectionActivity" android:exported="true" android:label="@string/read_selection">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity android:name=".LicencesActivity" android:exported="false" android:label="@string/licences" android:parentActivityName=".MainActivity" />
 
         <service android:name=".ReadingService" android:exported="false" android:foregroundServiceType="mediaPlayback" />

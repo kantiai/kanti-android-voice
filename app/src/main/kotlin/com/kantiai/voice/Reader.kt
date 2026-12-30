@@ -10,12 +10,14 @@ import com.kantiai.voice.text.Script
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /** What is being read, and where. One for the whole app: the screen, the lock screen and the notification all show this. */
 object Reader : Player.Listener {
     sealed interface State {
         data object Empty : State
+        data object Preparing : State
         data class Opening(val host: String) : State
         data class Failed(val message: String, val again: Boolean) : State
         data object Ready : State
@@ -35,8 +37,12 @@ object Reader : Player.Listener {
     private val watchers = LinkedHashSet<Watcher>()
     private val player = Player(this)
     private lateinit var app: Context
-    private var asked = 0                                       // counts requests, so that a slow page never replaces a newer one
-    private var shared = ""
+    @Volatile private var asked = 0
+    private val prepare = Executors.newSingleThreadExecutor { Thread(it, "kanti-split") }
+    private val files = Executors.newSingleThreadExecutor { Thread(it, "kanti-save") }
+    internal var input: Incoming? = null
+        private set
+    internal val request get() = asked
 
     fun watch(w: Watcher) { watchers += w; w.onReader() }
     fun unwatch(w: Watcher) { watchers -= w }
@@ -48,71 +54,119 @@ object Reader : Player.Listener {
         app = context.applicationContext
         Settings.rememberTiny(app)
         speedNow = Settings.speed(app); player.speed = speedNow
-        restore()
+        files.execute { restore() }
     }
 
     // ---- opening ----
-    fun open(text: String, subject: String?) {
-        shared = text
-        quiet()
+    internal fun open(text: String, subject: String?, selection: Boolean) {
+        val mine = begin()
+        prepare.execute {
+            if (mine != asked) return@execute
+            val source = if (selection) Incoming.selected(text) else Incoming.shared(text, subject)
+            read(source, mine)
+        }
+    }
+
+    private fun begin(): Int {
         val mine = ++asked
-        val link = Page.linkIn(text)
+        input = null
+        state = State.Preparing
+        quiet()
+        return mine
+    }
+
+    private fun read(source: Incoming, mine: Int) {
+        if (mine != asked) return
+        val link = source.page
         if (link == null) {
-            val title = subject?.trim()?.takeIf { it.isNotEmpty() } ?: text.trim().lineSequence().first().trim().let { if (it.length > 60) it.take(60).substringBeforeLast(' ') + "\u2026" else it }
-            ready(Reading(title, app.getString(R.string.shared_text), text.trim()), mine)
+            val text = source.text
+            val title = source.subject?.takeIf { it.isNotEmpty() } ?: text.take(61).lineSequence().first().let {
+                if (it.length > 60) it.take(60).substringBeforeLast(' ') + "\u2026" else it
+            }
+            val label = if (source.selection) R.string.selected_text else R.string.shared_text
+            ready(Reading(title, app.getString(label), text), source, mine)
             return
         }
-        state = State.Opening(link.substringAfter("://").substringBefore('/').removePrefix("www."))
-        tell()
+        main.post {
+            if (mine != asked) return@post
+            input = source
+            state = State.Opening(java.net.URL(link).host.removePrefix("www.").take(100))
+            tell()
+            load(link, source, mine)
+        }
+    }
+
+    private fun load(link: String, source: Incoming, mine: Int) {
         thread(name = "kanti-page") {
             val result = runCatching { Page.load(link) }
-            main.post {
-                if (mine != asked) return@post
-                result.onSuccess { ready(it, mine) }.onFailure { e ->
+            result.onSuccess { prepare.execute { ready(it, source, mine) } }.onFailure { e ->
+                main.post {
+                    if (mine != asked) return@post
                     when (e) {
                         is PageProblem -> fail(e.message!!, e.again)
-                        is IOException -> { Log.w("Kanti", "The page did not open: ${e.javaClass.simpleName}"); fail(app.getString(R.string.no_connection), true) }
-                        else -> { Log.e("Kanti", "The page could not be read", e); fail(app.getString(R.string.no_connection), true) }
+                        else -> {
+                            Log.w("Kanti", "The page did not open: ${e.javaClass.simpleName}")
+                            fail(app.getString(R.string.no_connection), true)
+                        }
                     }
                 }
             }
         }
     }
 
-    fun again() = open(shared, null)
+    internal fun reopen(source: Incoming) {
+        val mine = begin()
+        prepare.execute { read(source, mine) }
+    }
+
+    /** Stop also invalidates work that has yet to reach the speaker. */
+    fun cancel() {
+        asked++
+        if (state != State.Ready) {
+            input = null
+            state = if (reading == null) State.Empty else State.Ready
+        }
+        quiet()
+    }
 
     private fun fail(message: String, again: Boolean) { state = State.Failed(message, again); tell() }
 
-    private fun ready(r: Reading, mine: Int) {
+    private fun ready(r: Reading, source: Incoming, mine: Int) {
+        if (mine != asked) return
         val letters = r.text.count { it.isLetter() }
         val latin = r.text.count { it.isLetter() && it.code < 0x250 }
-        if (letters > 0 && latin * 2 < letters) return fail(app.getString(R.string.not_english), false)
-        thread(name = "kanti-split") {                       // a whole book takes a moment
-            val s = Script(r.text)
-            main.post {
-                if (mine != asked) return@post
-                if (s.sentences.isEmpty()) return@post fail(app.getString(R.string.nothing), false)
-                reading = r; script = s; index = 0; finished = false; state = State.Ready
-                save(r)
-                play()
-            }
+        val s = Script(r.text)
+        main.post {
+            if (mine != asked) return@post
+            input = source
+            if (letters > 0 && latin * 2 < letters) return@post fail(app.getString(R.string.not_english), false)
+            if (s.sentences.isEmpty()) return@post fail(app.getString(R.string.nothing), false)
+            reading = r; script = s; index = 0; finished = false; state = State.Ready
+            save(r)
+            play()
         }
     }
 
     // ---- playing ----
     fun play() {
         val s = script ?: return
-        if (playing) return
+        if (playing || state == State.Preparing || state is State.Opening) return
+        if (state != State.Ready) input = null
         if (finished) { index = 0; finished = false }
         playing = true
         state = State.Ready                                  // a newer page may have failed to open: this one is still here
-        app.startForegroundService(Intent(app, ReadingService::class.java))
+        try {
+            app.startForegroundService(Intent(app, ReadingService::class.java))
+        } catch (e: IllegalStateException) {
+            return onError(e)
+        }
         if (player.paused && player.active) player.resume()
         else thread(name = "kanti-open") {
             val opened = runCatching { Engine.open() }
             main.post {
+                if (!playing || script !== s) return@post
                 opened.onFailure { onError(Exception(it)) }
-                if (opened.isSuccess && playing && script === s && !player.active) player.play(s, index)
+                if (opened.isSuccess && !player.active) player.play(s, index)
             }
         }
         tell()
@@ -174,7 +228,13 @@ object Reader : Player.Listener {
     fun paragraphs(): List<IntRange> {
         val s = script ?: return emptyList()
         val out = ArrayList<IntRange>(); var from = 0
-        s.sentences.forEachIndexed { i, x -> if (x.after != Break.SENTENCE || i == s.sentences.lastIndex) { out += from..i; from = i + 1 } }
+        s.sentences.forEachIndexed { i, x ->
+            // A whole email may be one paragraph. Only lay out a screenful at a time.
+            if (x.after != Break.SENTENCE || x.end - s.sentences[from].start >= 800 || i == s.sentences.lastIndex) {
+                out += from..i
+                from = i + 1
+            }
+        }
         return out
     }
 
@@ -188,11 +248,17 @@ object Reader : Player.Listener {
     }
 
     private fun save(r: Reading) {
-        savePlace()
-        val json = JSONObject().put("title", r.title).put("source", r.source).put("text", r.text).toString()
-        write(textFile, json)
+        files.execute {
+            val json = JSONObject().put("title", r.title).put("source", r.source).put("text", r.text).toString()
+            write(textFile, json)
+            write(placeFile, "0 false")
+        }
     }
-    private fun savePlace() { if (reading != null) write(placeFile, "$index $finished") }
+    private fun savePlace() {
+        if (reading == null) return
+        val place = "$index $finished"
+        files.execute { write(placeFile, place) }
+    }
 
     private fun restore() {
         if (!textFile.exists()) return
@@ -202,8 +268,16 @@ object Reader : Player.Listener {
             val s = Script(r.text)
             val place = if (placeFile.exists()) placeFile.readText().split(' ') else listOf("0", "false")
             if (s.sentences.isEmpty()) return
-            reading = r; script = s; index = place[0].toInt().coerceIn(0, s.sentences.lastIndex); finished = place[1] == "true"
-            state = State.Ready
+            val savedIndex = place[0].toInt().coerceIn(0, s.sentences.lastIndex)
+            val done = place[1] == "true"
+            val original = if (r.source == app.getString(R.string.shared_text)) Incoming.shared(r.text, r.title).words() else null
+            main.post {
+                if (asked != 0) return@post
+                reading = r; script = s; index = savedIndex; finished = done
+                input = original
+                state = State.Ready
+                tell()
+            }
         } catch (e: Exception) {
             Log.e("Kanti", "The saved text is damaged and was removed", e)
             textFile.delete(); placeFile.delete()

@@ -40,6 +40,18 @@ class SentencesTest {
         assertEquals(emptyList<Any>(), Script("*** --- ***\n\n\u4F60\u597D").let { s -> s.sentences.indices.flatMap { s.lines(it) } })
     }
 
+    @Test fun longSelection() {
+        val words = "This is a very long email ".repeat(4000).take(100000)
+        val script = Script(words)
+        assertTrue(script.sentences.all { it.end - it.start <= 1024 })
+        assertEquals(words.trim(), split(words).joinToString(" "))
+        assertTrue(script.lines(0).first().say.startsWith("This is a very long email"))
+        val unbroken = "a".repeat(1023) + "🌱" + "b".repeat(98975)
+        val pieces = split(unbroken)
+        assertEquals(unbroken, pieces.joinToString(""))
+        assertTrue(pieces.none { it.last().isHighSurrogate() })
+    }
+
     @Test fun bookHeadings() {
         val s = Script("I. A SCANDAL IN BOHEMIA\n\nII.\n\nI. Smith heard a gibe.")
         assertEquals("one, A scandal in bohemia.", s.lines(0).single().say)

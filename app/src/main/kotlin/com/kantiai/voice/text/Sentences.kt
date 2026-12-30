@@ -87,7 +87,7 @@ object Sentences {
 
     /** "[12]" behind a full stop belongs to the sentence before it. */
     private fun note(text: String, at: Int, to: Int): Int {
-        val end = text.indexOf(']', at)
+        val end = (at + 1 until minOf(at + 6, to)).firstOrNull { text[it] == ']' } ?: return at
         return if (end in (at + 2)..(at + 5) && end < to && text.substring(at + 1, end).all { it.isLetterOrDigit() }) end + 1 else at
     }
 
@@ -114,6 +114,16 @@ object Sentences {
         var a = from; var b = to
         while (a < b && text[a].isWhitespace()) a++
         while (b > a && text[b - 1].isWhitespace()) b--
+        // Pasted text may have no punctuation for many screens. Keep layout and
+        // speech normalization bounded, without dropping the rest of the passage.
+        while (b - a > 1024) {
+            val limit = a + 1024
+            var end = (limit downTo a + 512).firstOrNull { text[it].isWhitespace() } ?: limit
+            if (text[end].isLowSurrogate() && text[end - 1].isHighSurrogate()) end--
+            out += Sentence(a, end, Break.SENTENCE)
+            a = end
+            while (a < b && text[a].isWhitespace()) a++
+        }
         if ((a until b).any { text[it].isLetterOrDigit() || text[it] in "½¼¾⅓⅔" }) out += Sentence(a, b, after)
         else if (out.isNotEmpty() && b > a && text.substring(out.last().end, a).isBlank() && after == Break.SENTENCE) out[out.lastIndex] = out.last().copy(end = b)
     }

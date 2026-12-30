@@ -1,0 +1,24 @@
+package com.kantiai.voice
+
+/** Keep the original words available even when the linked page does not open. */
+@ConsistentCopyVisibility
+internal data class Incoming private constructor(
+    val text: String,
+    val subject: String?,
+    val selection: Boolean,
+    val links: List<String>,
+    val page: String?
+) {
+    fun choose(link: String) = copy(page = link.also { require(it in links) })
+    fun words() = copy(page = null)
+
+    companion object {
+        // A selection never enters the page detector, even when it is just an address.
+        fun selected(text: String) = Incoming(text.trim(), null, true, emptyList(), null)
+
+        fun shared(text: String, subject: String?): Incoming {
+            val words = text.trim()
+            return Incoming(words, subject?.trim()?.take(160), false, Page.linksIn(words), Page.linkIn(words))
+        }
+    }
+}

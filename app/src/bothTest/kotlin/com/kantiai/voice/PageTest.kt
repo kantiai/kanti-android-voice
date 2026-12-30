@@ -44,8 +44,10 @@ class PageTest {
         for (x in listOf("Mercury_(planet)", "Dune_(novel)", "Python_(programming_language)", "Mercury_%28planet%29", "A_(b_(c))", "Earth")) {
             assertEquals(wiki + x, Page.linkIn(wiki + x))
             assertEquals(wiki + x, Page.linkIn("A fine title\n$wiki$x"))
-            assertEquals(wiki + x, Page.linkIn("Read this ($wiki$x)."))
-            assertEquals(wiki + x, Page.linkIn("Read this [$wiki$x]!"))
+            assertEquals(listOf(wiki + x), Page.linksIn("Read this ($wiki$x)."))
+            assertNull(Page.linkIn("Read this ($wiki$x)."))
+            assertEquals(listOf(wiki + x), Page.linksIn("Read this [$wiki$x]!"))
+            assertNull(Page.linkIn("Read this [$wiki$x]!"))
         }
         assertEquals("https://example.com/a", Page.linkIn("https://example.com/a),"))
     }

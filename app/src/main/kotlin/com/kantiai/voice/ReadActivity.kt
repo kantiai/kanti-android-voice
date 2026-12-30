@@ -3,6 +3,7 @@ package com.kantiai.voice
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -20,7 +21,7 @@ import android.widget.TextView
 import com.kantiai.voice.text.Break
 
 /** The page as text, with the sentence that is heard marked, and the controls under the thumb. */
-class ReadActivity : Activity(), Reader.Watcher {
+open class ReadActivity : Activity(), Reader.Watcher {
     private lateinit var list: ListView
     private lateinit var bars: BarsView
     private lateinit var waiting: BarsView
@@ -28,6 +29,10 @@ class ReadActivity : Activity(), Reader.Watcher {
     private var shown: Reading? = null
     private var marked = -1
     private var touched = 0L                                    // when the person last moved the text
+
+    private val selection get() = this is SelectionActivity
+    private var request = -1
+    private var chooser: AlertDialog? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -40,32 +45,107 @@ class ReadActivity : Activity(), Reader.Watcher {
             override fun onScrollStateChanged(v: AbsListView, s: Int) { if (s == AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) touched = SystemClock.uptimeMillis() }
             override fun onScroll(v: AbsListView, a: Int, b: Int, c: Int) {}
         })
-        findViewById<View>(R.id.back).setOnClickListener { if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java)); finish() }
+        findViewById<View>(R.id.back).setOnClickListener {
+            if (!selection && isTaskRoot) startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+        findViewById<View>(R.id.stop).setOnClickListener { finish() }
+        findViewById<View>(R.id.choice).setOnClickListener { choosePage() }
         findViewById<View>(R.id.play).setOnClickListener { touched = 0; Reader.toggle() }
         findViewById<View>(R.id.next).setOnClickListener { touched = 0; Reader.next() }
         findViewById<View>(R.id.previous).setOnClickListener { touched = 0; Reader.previous() }
-        findViewById<View>(R.id.again).setOnClickListener { Reader.again() }
+        findViewById<View>(R.id.again).setOnClickListener { Reader.input?.let(Reader::reopen) }
         speedSlider(findViewById(R.id.speed), findViewById(R.id.speed_value))
         if (state == null) take(intent)
+        else request = state.getInt("request", -1)
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); take(intent) }
 
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putInt("request", request)
+    }
+
     private fun take(i: Intent) {
-        if (i.action != Intent.ACTION_SEND || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val text = i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val action = if (selection) Intent.ACTION_PROCESS_TEXT else Intent.ACTION_SEND
+        if (i.action != action) {
+            if (selection) finish()
+            return
+        }
+        chooser?.dismiss()
+        val key = if (selection) Intent.EXTRA_PROCESS_TEXT else Intent.EXTRA_TEXT
+        // Copy only plain characters. Never follow a content URI or return an edit.
+        val text = plain(i, key)
+        val subject = if (selection) null else plain(i, Intent.EXTRA_SUBJECT)
         touched = 0
-        Reader.open(text, i.getStringExtra(Intent.EXTRA_SUBJECT))
+        Reader.open(text.orEmpty(), subject, selection)
+        request = Reader.request
+    }
+
+    private fun plain(i: Intent, key: String): String? = try {
+        i.getCharSequenceExtra(key)?.toString()
+    } catch (e: RuntimeException) {
+        android.util.Log.w("Kanti", "Unreadable text: ${e.javaClass.simpleName}")
+        null
+    }
+
+    private fun choosePage() {
+        val source = Reader.input ?: return
+        when {
+            source.page != null -> Reader.reopen(source.words())
+            source.links.size == 1 -> Reader.reopen(source.choose(source.links.single()))
+            source.links.isNotEmpty() -> {
+                chooser = AlertDialog.Builder(this)
+                    .setTitle(R.string.open_link)
+                    .setItems(source.links.toTypedArray()) { _, which ->
+                        if (source === Reader.input) Reader.reopen(source.choose(source.links[which]))
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
+    }
+
+    override fun finish() {
+        super.finish()
+        stopSelection()
+    }
+
+    private fun stopSelection() {
+        if (selection && request >= 0 && request == Reader.request &&
+            !(Reader.finished && Reader.state == Reader.State.Ready)) Reader.cancel()
+    }
+
+    override fun onDestroy() {
+        chooser?.dismiss()
+        super.onDestroy()
     }
 
     override fun onStart() { super.onStart(); VoiceUpdates.start(this); Reader.watch(this) }
-    override fun onStop() { super.onStop(); Reader.unwatch(this) }
+    override fun onStop() {
+        Reader.unwatch(this)
+        if (isFinishing) stopSelection()
+        super.onStop()
+    }
 
     override fun onLevel(level: Float) = bars.level(level)
 
     override fun onReader() {
+        if (isFinishing) return
+        if (selection && (request != Reader.request || (Reader.finished && Reader.state == Reader.State.Ready))) {
+            finish()
+            return
+        }
         val state = Reader.state
         val ready = state == Reader.State.Ready
+        val source = Reader.input
+        findViewById<View>(R.id.stop).visibility = if (selection && (ready || state == Reader.State.Preparing)) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.choice).apply {
+            visibility = if (source != null && source.links.isNotEmpty() && (source.page != null || ready)) View.VISIBLE else View.GONE
+            setText(if (source?.page != null) R.string.read_text else R.string.open_link)
+        }
         findViewById<View>(R.id.message).visibility = if (ready) View.GONE else View.VISIBLE
         list.visibility = if (ready) View.VISIBLE else View.GONE
         findViewById<View>(R.id.panel).visibility = if (ready) View.VISIBLE else View.GONE
@@ -75,6 +155,7 @@ class ReadActivity : Activity(), Reader.Watcher {
         again.visibility = View.GONE
         val title = findViewById<TextView>(R.id.title); val about = findViewById<TextView>(R.id.about)
         when (state) {
+            Reader.State.Preparing -> { put(message, ""); title.text = ""; about.text = "" }
             is Reader.State.Opening -> { put(message, getString(R.string.opening, state.host)); title.text = ""; about.text = "" }
             is Reader.State.Failed -> { put(message, state.message); title.text = ""; about.text = ""; again.visibility = if (state.again) View.VISIBLE else View.GONE }
             Reader.State.Empty -> { put(message, getString(R.string.page_body)); title.text = getString(R.string.page_title); about.text = "" }
@@ -98,13 +179,17 @@ class ReadActivity : Activity(), Reader.Watcher {
         if (!first && SystemClock.uptimeMillis() - touched < 6000) return
         val at = paragraphs.indexOfFirst { marked in it }
         if (at < 0) return
+        val current = shown
         list.post {
+            if (shown !== current || Reader.reading !== current) return@post
             val space = list.height / 4
             val row = list.getChildAt(at - list.firstVisiblePosition) as? TextView
             val layout = row?.layout
             if (row == null || layout == null) {
                 list.setSelectionFromTop(at, space)
-                list.post { place(at, space, false) }
+                val current = shown
+        list.post {
+            if (shown !== current || Reader.reading !== current) return@post place(at, space, false) }
             } else place(at, space, !first && ValueAnimator.areAnimatorsEnabled())
         }
     }
@@ -112,6 +197,7 @@ class ReadActivity : Activity(), Reader.Watcher {
         val row = list.getChildAt(at - list.firstVisiblePosition) as? TextView ?: return
         val layout = row.layout ?: return
         val s = Reader.script?.sentences ?: return
+        if (marked !in paragraphs[at]) return
         val from = s[marked].start - s[paragraphs[at].first].start
         val line = layout.getLineTop(layout.getLineForOffset(from.coerceIn(0, layout.text.length)))
         val y = row.top + line
@@ -157,3 +243,7 @@ class ReadActivity : Activity(), Reader.Watcher {
         }
     }
 }
+
+
+/** Android launches this for a result. The default RESULT_CANCELED preserves editable notes. */
+class SelectionActivity : ReadActivity()

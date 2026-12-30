@@ -26,29 +26,52 @@ class PageProblem(message: String, val again: Boolean) : IOException(message)
 object Page {
     private const val AGENT = "Mozilla/5.0 (Linux; Android; Mobile) KantiVoice/1.0 (+https://kantiai.com)"
     private const val MOST = 8 * 1024 * 1024
-    private val LINK = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+    private val LINK = Regex("""https?://[^\s\p{Z}<>"“”]+""", RegexOption.IGNORE_CASE)
 
-    /** The link in shared text, when the text is only a link with perhaps a title. Otherwise null, and the text itself is read. */
+    /** Only a bare address or one short title above an address is a browser share. */
     fun linkIn(shared: String): String? {
-        val links = LINK.findAll(shared).map { bare(it.value) }.distinct().toList()
-        if (links.size != 1) return null
-        return links[0].takeIf { shared.length - it.length < 200 }
+        val lines = shared.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.take(3).toList()
+        if (lines.size !in 1..2) return null
+        if (lines.size == 2 && (lines.first().length >= 200 || LINK.containsMatchIn(lines.first()))) return null
+        val address = lines.last()
+        if (!LINK.matches(address)) return null
+        return webAddress(address)
     }
 
-    /** Drops the punctuation of the sentence around a link. A closing bracket stays when the link itself opens it: /wiki/Mercury_(planet). */
+    /** Preserve order for the chooser. A repeated address needs only one button. */
+    fun linksIn(shared: String): List<String> =
+        LINK.findAll(shared).mapNotNull { webAddress(it.value) }.distinct().toList()
+
+    private fun webAddress(raw: String): String? {
+        val link = bare(raw)
+        if (link.length > 8192 || '\\' in link || link.any { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() }) return null
+        val url = try { URL(link) } catch (_: IOException) { return null }
+        if (url.host.isBlank() || url.userInfo != null || url.port > 65535) return null
+        return link
+    }
+
+    /** Keep balanced brackets in an address such as /wiki/Mercury_(planet).
+     * Count once even if a note ends with thousands of punctuation marks. */
     private fun bare(link: String): String {
-        var s = link
-        while (s.isNotEmpty()) {
-            val last = s.last()
-            val drop = when (last) {
-                ')' -> s.count { it == ')' } > s.count { it == '(' }
-                ']' -> s.count { it == ']' } > s.count { it == '[' }
-                else -> last in ".,';!"
-            }
-            if (!drop) break
-            s = s.dropLast(1)
+        var round = 0
+        var square = 0
+        for (c in link) when (c) {
+            '(' -> round++
+            ')' -> round--
+            '[' -> square++
+            ']' -> square--
         }
-        return s
+        var end = link.length
+        while (end > 0) {
+            when (link[end - 1]) {
+                ')' -> if (round < 0) round++ else break
+                ']' -> if (square < 0) square++ else break
+                in ".,';!\u2019" -> Unit
+                else -> break
+            }
+            end--
+        }
+        return link.substring(0, end)
     }
 
     fun load(link: String): Reading {
