@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Kanti Voice</string>
     <string name="read_selection">Read with Kanti</string>
+    <string name="selection">Selection</string>
+    <string name="short_left">%1$d min left</string>
     <string name="selected_text">Selected text</string>
     <string name="open_link">Open linked page</string>
     <string name="read_text">Read shared text</string>

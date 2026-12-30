@@ -40,6 +40,10 @@ class SentencesTest {
         assertEquals(emptyList<Any>(), Script("*** --- ***\n\n\u4F60\u597D").let { s -> s.sentences.indices.flatMap { s.lines(it) } })
     }
 
+    @Test fun longPunctuationHasNothingToRead() {
+        assertTrue(Sentences.of("!".repeat(100000)).isEmpty())
+    }
+
     @Test fun longSelection() {
         val words = "This is a very long email ".repeat(4000).take(100000)
         val script = Script(words)

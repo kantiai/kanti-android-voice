@@ -9,7 +9,11 @@ internal data class Incoming private constructor(
     val links: List<String>,
     val page: String?
 ) {
-    fun choose(link: String) = copy(page = link.also { require(it in links) })
+    fun choose(link: String): Incoming {
+        require(link in links)
+        return copy(page = link)
+    }
+
     fun words() = copy(page = null)
 
     companion object {

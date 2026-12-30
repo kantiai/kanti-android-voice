@@ -28,19 +28,22 @@ object Page {
     private const val MOST = 8 * 1024 * 1024
     private val LINK = Regex("""https?://[^\s\p{Z}<>"“”]+""", RegexOption.IGNORE_CASE)
 
+    private val BETWEEN_LINKS = Regex("""[,;](?=https?://)""", RegexOption.IGNORE_CASE)
+
     /** Only a bare address or one short title above an address is a browser share. */
     fun linkIn(shared: String): String? {
         val lines = shared.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.take(3).toList()
         if (lines.size !in 1..2) return null
         if (lines.size == 2 && (lines.first().length >= 200 || LINK.containsMatchIn(lines.first()))) return null
         val address = lines.last()
-        if (!LINK.matches(address)) return null
+        if (!LINK.matches(address) || BETWEEN_LINKS.containsMatchIn(address)) return null
         return webAddress(address)
     }
 
     /** Preserve order for the chooser. A repeated address needs only one button. */
     fun linksIn(shared: String): List<String> =
-        LINK.findAll(shared).mapNotNull { webAddress(it.value) }.distinct().toList()
+        LINK.findAll(shared).flatMap { BETWEEN_LINKS.splitToSequence(it.value) }
+            .mapNotNull(::webAddress).distinct().toList()
 
     private fun webAddress(raw: String): String? {
         val link = bare(raw)

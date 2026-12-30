@@ -61,4 +61,12 @@ class ShareTest {
         val note = "See file:///a content://x javascript:alert(1) https://user@example.org https://?bad $link"
         assertEquals(listOf(link), Page.linksIn(note))
     }
+    @Test fun adjacentLinksAreNotOnePage() {
+        val other = "https://example.org/news"
+        for (separator in listOf(",", ";", " ", "\n", "\u00a0")) {
+            val input = Incoming.shared(link + separator + other, null)
+            assertNull(input.page)
+            assertEquals(listOf(link, other), input.links)
+        }
+    }
 }

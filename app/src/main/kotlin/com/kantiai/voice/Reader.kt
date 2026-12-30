@@ -133,8 +133,13 @@ object Reader : Player.Listener {
 
     private fun ready(r: Reading, source: Incoming, mine: Int) {
         if (mine != asked) return
-        val letters = r.text.count { it.isLetter() }
-        val latin = r.text.count { it.isLetter() && it.code < 0x250 }
+        var letters = 0
+        var latin = 0
+        for (c in r.text) if (c.isLetter()) {
+            letters++
+            if (c.code < 0x250) latin++
+        }
+        if (mine != asked) return
         val s = Script(r.text)
         main.post {
             if (mine != asked) return@post
@@ -261,7 +266,7 @@ object Reader : Player.Listener {
     }
 
     private fun restore() {
-        if (!textFile.exists()) return
+        if (asked != 0 || !textFile.exists()) return
         try {
             val j = JSONObject(textFile.readText())
             val r = Reading(j.getString("title"), j.getString("source"), j.getString("text"))

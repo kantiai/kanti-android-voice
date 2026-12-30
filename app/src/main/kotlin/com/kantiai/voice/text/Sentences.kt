@@ -120,11 +120,13 @@ object Sentences {
             val limit = a + 1024
             var end = (limit downTo a + 512).firstOrNull { text[it].isWhitespace() } ?: limit
             if (text[end].isLowSurrogate() && text[end - 1].isHighSurrogate()) end--
-            out += Sentence(a, end, Break.SENTENCE)
+            if ((a until end).any { text[it].isLetterOrDigit() || text[it] in "½¼¾⅓⅔" })
+                out += Sentence(a, end, Break.SENTENCE)
             a = end
             while (a < b && text[a].isWhitespace()) a++
         }
         if ((a until b).any { text[it].isLetterOrDigit() || text[it] in "½¼¾⅓⅔" }) out += Sentence(a, b, after)
-        else if (out.isNotEmpty() && b > a && text.substring(out.last().end, a).isBlank() && after == Break.SENTENCE) out[out.lastIndex] = out.last().copy(end = b)
+        else if (out.isNotEmpty() && b > a && b - out.last().start <= 1024 &&
+            text.substring(out.last().end, a).isBlank() && after == Break.SENTENCE) out[out.lastIndex] = out.last().copy(end = b)
     }
 }
