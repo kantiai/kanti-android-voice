@@ -125,11 +125,19 @@ open class ReadActivity : Activity(), Reader.Watcher {
         null
     }
 
+    private fun dialogBuilder() = AlertDialog.Builder(this, if (resources.getBoolean(R.bool.day))
+        android.R.style.Theme_Material_Light_Dialog_Alert else android.R.style.Theme_Material_Dialog_Alert)
+
+    private fun options(labels: List<String>) = android.widget.ArrayAdapter(this, R.layout.reading_option, labels)
+
     private fun timer() {
         val minutes = intArrayOf(0, 5, 10, 15, 30, 45, 60)
-        val options = minutes.map { if (it == 0) getString(R.string.timer_off) else resources.getQuantityString(R.plurals.minutes, it, it) }
-        chooser = AlertDialog.Builder(this).setTitle(R.string.timer)
-            .setItems(options.toTypedArray()) { _, i -> Reader.timer(minutes[i]) }
+        val labels = minutes.map { if (it == 0) getString(R.string.timer_off) else resources.getQuantityString(R.plurals.minutes, it, it) }
+        chooser = dialogBuilder().setTitle(R.string.timer)
+            .setSingleChoiceItems(options(labels), minutes.indexOf(Reader.sleepMinutes)) { d, i ->
+                d.dismiss()
+                Reader.timer(minutes[i])
+            }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 
@@ -138,9 +146,9 @@ open class ReadActivity : Activity(), Reader.Watcher {
         val source = b.source
         val at = Reader.section?.at ?: return
         val unit = at.unit
-        val dialog = AlertDialog.Builder(this).setNegativeButton(android.R.string.cancel, null)
+        val dialog = dialogBuilder().setNegativeButton(android.R.string.cancel, null)
         if (source is Pdf) {
-            val field = android.widget.EditText(this).apply {
+            val field = android.widget.EditText(dialog.context).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER
                 hint = getString(R.string.page_range, source.count)
                 setText(String.format(java.util.Locale.US, "%d", unit + 1))
@@ -159,8 +167,8 @@ open class ReadActivity : Activity(), Reader.Watcher {
                 }
             }
         } else if (source is Epub) {
-            val labels = source.toc.map { it.title }.toTypedArray()
-            chooser = dialog.setTitle(R.string.chapters).setSingleChoiceItems(labels, source.chapter(at)) { d, n ->
+            val labels = source.toc.map { it.title }
+            chooser = dialog.setTitle(R.string.chapters).setSingleChoiceItems(options(labels), source.chapter(at)) { d, n ->
                 d.dismiss()
                 if (Reader.book === b) Reader.seek(Position(source.toc[n].unit), chapter = n)
             }.show()
@@ -173,7 +181,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
             source.page != null -> Reader.reopen(source.words())
             source.links.size == 1 -> Reader.reopen(source.choose(source.links.single()))
             source.links.isNotEmpty() -> {
-                chooser = AlertDialog.Builder(this)
+                chooser = dialogBuilder()
                     .setTitle(R.string.open_link)
                     .setItems(source.links.toTypedArray()) { _, which ->
                         if (source === Reader.input) Reader.reopen(source.choose(source.links[which]))
@@ -225,7 +233,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
         findViewById<View>(R.id.message).visibility = if (ready) View.GONE else View.VISIBLE
         list.visibility = if (ready) View.VISIBLE else View.GONE
         findViewById<View>(R.id.panel).visibility = if (ready) View.VISIBLE else View.GONE
-        waiting.waiting((state == Reader.State.Preparing && Reader.fileRequest))
+        waiting.waiting(state == Reader.State.Preparing && Reader.fileRequest)
         val message = findViewById<TextView>(R.id.message_text)
         val again = findViewById<TextView>(R.id.again)
         again.setText(if (Reader.fileRequest) R.string.open_book else R.string.again)
@@ -264,14 +272,25 @@ open class ReadActivity : Activity(), Reader.Watcher {
                     list.setSelection(0)
                 }
                 val config = resources.configuration
-                val compact = config.screenWidthDp / config.fontScale < 300
+                val wide = config.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val available = if (wide) config.screenWidthDp * .6f else config.screenWidthDp.toFloat()
+                val compact = available / config.fontScale < 300
+                // Keep the destination usable even when there is room for only one line.
+                // The full title remains in Continue reading and the spoken button label.
+                if (book != null && compact) title.visibility = View.GONE
                 put(title, if (selection) getString(R.string.selection) else r.title)
                 val time = when {
                     Reader.finished -> getString(R.string.finished)
                     compact || selection -> getString(R.string.short_left, Reader.minutesLeft())
                     else -> left()
                 }
-                put(about, if (book != null && !Reader.finished) Reader.location() else if (selection || compact) time else r.source + " \u00B7 " + time)
+                put(about, when {
+                    book != null && Reader.finished -> time
+                    book != null && compact -> Reader.shortLocation()
+                    book != null -> Reader.location()
+                    selection || compact -> time
+                    else -> r.source + " \u00B7 " + time
+                })
                 if (Reader.index != marked) { val first = marked < 0; marked = Reader.index; pages.notifyDataSetChanged(); follow(first) }
             }
         }

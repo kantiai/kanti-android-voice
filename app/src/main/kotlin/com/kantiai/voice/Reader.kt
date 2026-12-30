@@ -172,6 +172,19 @@ object Reader : Player.Listener {
         }
     }
 
+    internal fun shortLocation(): String {
+        val source = book?.source ?: return ""
+        val at = section?.at ?: return ""
+        return when (source) {
+            is Epub -> {
+                val number = source.chapter(at) - maxOf(0, source.start) + 1
+                if (number > 0) "Chapter $number" else app.getString(R.string.chapters)
+            }
+            is Pdf -> "Page ${at.unit + 1}"
+            else -> location()
+        }
+    }
+
     private fun display(s: Section) {
         if (section === s) return
         section = s

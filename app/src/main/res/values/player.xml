@@ -1,0 +1,6 @@
+<resources>
+    <dimen name="skip_gap">24dp</dimen>
+    <dimen name="panel_side">20dp</dimen>
+    <dimen name="skip">56dp</dimen>
+    <dimen name="play">72dp</dimen>
+</resources>
