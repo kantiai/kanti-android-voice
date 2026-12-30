@@ -121,6 +121,50 @@ class BookDeviceTest {
         }
     }
 
+    @Test fun twoColumns() {
+        open("Columns.pdf")
+        main { Reader.pause() }
+        val text = Reader.script!!.text
+        assertTrue(text.startsWith("The sea was still. An extraordinary light"))
+        assertFalse(text.contains("SUMMER AT THE LIGHTHOUSE"))
+        assertFalse(text.contains("Page 1"))
+        val left = text.indexOf("She waited for the boat.")
+        val right = text.indexOf("Across the bay")
+        log("Column boundary left=$left right=$right")
+        assertTrue(left >= 0 && right > left)
+        assertTrue(text.endsWith("He opened his bag."))
+    }
+
+    @Test fun threeHundredPages() {
+        val before = Debug.getPss()
+        var wave = 0L
+        var start = 0L
+        val watcher = object : Reader.Watcher {
+            override fun onLevel(level: Float) {
+                if (level > 0 && wave == 0L) wave = SystemClock.elapsedRealtime() - start
+            }
+        }
+        main { Reader.attach(app); Reader.watch(watcher) }
+        try {
+            start = SystemClock.elapsedRealtime()
+            open("Lantern.pdf")
+            until { wave > 0 }
+            assertEquals(300, Reader.book!!.source.count)
+            log("300 pages, first nonzero level $wave ms, PSS $before to ${Debug.getPss()} KiB")
+            until { Reader.index >= 2 }
+            main { Reader.pause() }
+            val sentence = Reader.index
+            val saved = BookFiles(app)
+            val place = saved.open(saved.saved()!!, true) { false }
+            place.book.use {
+                assertEquals(sentence, place.sentence)
+                assertEquals(Reader.section!!.at, place.section.at)
+                assertEquals(Reader.script!!.text, place.section.script.text)
+            }
+            log("Restored sentence $sentence. AudioTrack underruns=${Reader.underruns}")
+        } finally { main { Reader.unwatch(watcher); Reader.quiet() } }
+    }
+
     @Test fun longPdf() {
         val start = SystemClock.elapsedRealtime()
         val baseline = Debug.getPss()
