@@ -16,8 +16,6 @@ class LicencesActivity : Activity() {
         setContentView(R.layout.licences)
         fit(findViewById(R.id.root), findViewById(R.id.scroll))
         findViewById<View>(R.id.back).setOnClickListener { finish() }
-        val v = packageManager.getPackageInfo(packageName, 0).versionName
-        findViewById<TextView>(R.id.version).text = getString(R.string.version, v)
         findViewById<View>(R.id.source).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE))) } catch (e: ActivityNotFoundException) { Toast.makeText(this, SOURCE, Toast.LENGTH_LONG).show() }
         }
@@ -33,6 +31,15 @@ class LicencesActivity : Activity() {
                 textSize = 14f
             })
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val app = packageManager.getPackageInfo(packageName, 0).versionName
+        val v = Engine.version
+        val label = "${v / 10000}.${v / 100 % 100}.${v % 100}"
+        findViewById<TextView>(R.id.version).text = getString(R.string.version, app, label) +
+            if (v > BUILTIN) "\n" + getString(R.string.voice_updated) else ""
     }
 
     private companion object {

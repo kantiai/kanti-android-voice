@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Only to load a page the person shares with the app. -->
+    <!-- To load a shared page and check for signed voice files. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- To keep reading while the screen is off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

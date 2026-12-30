@@ -59,6 +59,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
 
     override fun onStart() {
         super.onStart()
+        VoiceUpdates.start(this)
         contentResolver.registerContentObserver(Secure.getUriFor(Secure.TTS_DEFAULT_SYNTH), false, chosen)
         showSystem()
         Reader.watch(this)

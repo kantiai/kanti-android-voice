@@ -47,11 +47,11 @@ internal data class VoiceIndex(val issue: Int, val digest: String, val tiny: Voi
     companion object {
         // The publisher emits a small fixed grammar. Reject duplicate keys, ambiguous
         // numbers and escaped paths. Never use an id from the network as a filename.
-        private val outer = Regex("""\{"payload":"([A-Za-z0-9+/=]+)","signature":"([A-Za-z0-9+/=]+)"}""")
+        private val outer = Regex("""\{"payload":"([A-Za-z0-9+/=]+)","signature":"([A-Za-z0-9+/=]+)"\}""")
         private const val NUMBER = "([1-9][0-9]{0,9})"
         private const val HASH = "([a-f0-9]{64})"
         private val start = Regex("""\{"issue":$NUMBER,"voices":\[""")
-        private val entry = Regex("""\{"id":"([a-z][a-z0-9-]{0,30})","version":$NUMBER,"lang":"([a-z]{2}(?:-[A-Z]{2})?)","format":$NUMBER,"layout":$NUMBER,"bytes":$NUMBER,"sha256":"$HASH","pcm":"$HASH"}""")
+        private val entry = Regex("""\{"id":"([a-z][a-z0-9-]{0,30})","version":$NUMBER,"lang":"([a-z]{2}(?:-[A-Z]{2})?)","format":$NUMBER,"layout":$NUMBER,"bytes":$NUMBER,"sha256":"$HASH","pcm":"$HASH"\}""")
 
         fun verify(data: ByteArray, publicKey: ByteArray): VoiceIndex {
             require(data.size <= INDEX_LIMIT) { "oversize index" }

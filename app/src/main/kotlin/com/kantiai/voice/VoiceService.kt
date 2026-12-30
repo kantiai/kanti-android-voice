@@ -20,6 +20,7 @@ class VoiceService : TextToSpeechService() {
 
     override fun onCreate() {
         super.onCreate()
+        VoiceUpdates.start(this)
         // Load the voice and learn how fast this phone is before the first real sentence comes.
         thread(name = "kanti-warm") {
             Engine.open()

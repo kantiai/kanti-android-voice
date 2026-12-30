@@ -46,5 +46,7 @@
     <string name="channel">Reading</string>
     <plurals name="minutes"><item quantity="one">%d minute</item><item quantity="other">%d minutes</item></plurals>
     <string name="source_code">Source code</string>
-    <string name="version">Version %1$s</string>
+    <string name="voice_base" translatable="false">https://kantiai.com/voices/v1/</string>
+    <string name="version">Version %1$s\nKanti Tiny %2$s</string>
+    <string name="voice_updated">A newer voice is in use.</string>
 </resources>

@@ -58,7 +58,7 @@ class ReadActivity : Activity(), Reader.Watcher {
         Reader.open(text, i.getStringExtra(Intent.EXTRA_SUBJECT))
     }
 
-    override fun onStart() { super.onStart(); Reader.watch(this) }
+    override fun onStart() { super.onStart(); VoiceUpdates.start(this); Reader.watch(this) }
     override fun onStop() { super.onStop(); Reader.unwatch(this) }
 
     override fun onLevel(level: Float) = bars.level(level)
