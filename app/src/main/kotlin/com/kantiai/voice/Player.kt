@@ -155,8 +155,15 @@ class Player(private val listener: Listener) {
                         heard = sound.line.sentence
                         val i = heard
                         val section = current
-                        main.postDelayed({
-                            if (run === this) {
+                        val starts = written
+                        main.postDelayed(object : Runnable {
+                            override fun run() {
+                                if (this@Run !== this@Player.run) return
+                                val head = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+                                if (paused || (head < starts && !gone)) {
+                                    main.postDelayed(this, if (paused) 100L else 16L)
+                                    return
+                                }
                                 if (section != null) change?.invoke(section)
                                 listener.onSentence(i)
                             }

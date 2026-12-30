@@ -43,18 +43,28 @@ object Reader : Player.Listener {
     internal var fileRequest = false
         private set
     private var sleepAt = 0L
-    private val sleep = Runnable { sleepAt = 0; pause(); tell() }
+    private val sleep = object : Runnable {
+        override fun run() {
+            val remaining = sleepAt - android.os.SystemClock.elapsedRealtime()
+            if (remaining <= 0) {
+                sleepAt = 0
+                pause()
+            } else main.postDelayed(this, minOf(60000L, remaining))
+            tell()
+        }
+    }
     val sleepMinutes get() = ((sleepAt - android.os.SystemClock.elapsedRealtime() + 59999) / 60000).toInt().coerceAtLeast(0)
     fun timer(minutes: Int) {
         main.removeCallbacks(sleep)
         sleepAt = if (minutes > 0) android.os.SystemClock.elapsedRealtime() + minutes * 60000L else 0
-        if (minutes > 0) main.postDelayed(sleep, minutes * 60000L)
+        if (minutes > 0) main.postDelayed(sleep, 60000L)
         tell()
     }
 
     private val main = Handler(Looper.getMainLooper())
     private val watchers = LinkedHashSet<Watcher>()
     private val player = Player(this)
+    private var playerReady = false
     private lateinit var app: Context
     @Volatile private var asked = 0
     private val prepare = Executors.newSingleThreadExecutor { Thread(it, "kanti-split") }
@@ -116,7 +126,7 @@ object Reader : Player.Listener {
                 prepare.execute {
                     runCatching { library.keep(item) }.onFailure { Log.w("Kanti", "Book position unavailable", it) }
                 }
-                if (saved == null) play() else tell()
+                if (saved == null) { savePlace(); play() } else tell()
             }
         } catch (e: Throwable) {
             Log.w("Kanti", "Book open failed: ${e.javaClass.simpleName}")
@@ -149,7 +159,18 @@ object Reader : Player.Listener {
     internal fun location(): String {
         val source = book?.source ?: return ""
         val at = section?.at ?: return ""
-        return if (source is Plain) "Part ${at.block + 1}" else "${source.kind} ${at.unit + 1} of ${source.count}"
+        return when (source) {
+            is Plain -> "Part ${at.block + 1}"
+            is Epub -> {
+                val current = source.chapter(at)
+                if (source.start >= 0 && current < source.start) source.toc[current].title
+                else {
+                    val offset = maxOf(0, source.start)
+                    "Chapter ${current - offset + 1} of ${source.toc.size - offset}"
+                }
+            }
+            else -> "${source.kind} ${at.unit + 1} of ${source.count}"
+        }
     }
 
     private fun display(s: Section) {
@@ -253,7 +274,10 @@ object Reader : Player.Listener {
         val s = script ?: return
         if (playing || state == State.Preparing || state is State.Opening) return
         if (state != State.Ready) input = null
-        if (finished && book != null) return seek(Position(0), true)
+        if (finished && book != null) {
+            val first = (book?.source as? Epub)?.start?.takeIf { it >= 0 }
+            return seek(Position(0), true, chapter = first)
+        }
         if (finished) { index = 0; finished = false }
         playing = true
         state = State.Ready                                  // a newer page may have failed to open: this one is still here
@@ -269,7 +293,7 @@ object Reader : Player.Listener {
             main.post {
                 if (!playing || script !== s) return@post
                 opened.onFailure { onError(Exception(it)) }
-                if (opened.isSuccess && !player.active) startSound(s)
+                if (opened.isSuccess && !player.active) { playerReady = true; startSound(s) }
             }
         }
         tell()
@@ -297,7 +321,7 @@ object Reader : Player.Listener {
         val s = script ?: return
         index = to.coerceIn(0, s.sentences.lastIndex); finished = false
         player.stop()
-        if (playing) startSound(s) else play()
+        if (playing && playerReady) startSound(s) else { playing = false; play() }
         savePlace(); tell()
     }
     fun next() {
@@ -313,13 +337,16 @@ object Reader : Player.Listener {
         else seek(at.copy(block = at.block - 1), playing, true)
     }
 
-    internal fun seek(to: Position, speak: Boolean = playing, backwards: Boolean = false) {
+    internal fun seek(to: Position, speak: Boolean = playing, backwards: Boolean = false, chapter: Int? = null) {
         val b = book ?: return
         val mine = ++asked
         state = State.Preparing
         quiet()
         prepare.execute {
-            val result = runCatching { b.find(to, backwards) { mine != asked } }
+            val result = runCatching {
+                if (chapter != null) b.chapter(chapter) { mine != asked }
+                else b.find(to, backwards) { mine != asked }
+            }
             main.post {
                 if (mine != asked || book !== b) return@post
                 result.exceptionOrNull()?.let { return@post bookFailure(it) }

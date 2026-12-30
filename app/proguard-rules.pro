@@ -5,3 +5,5 @@
 -keepattributes SourceFile,LineNumberTable
 # PdfBox optional public-key encryption and signature classes. We never sign or open protected documents.
 -dontwarn org.bouncycastle.**
+# No image rendering. JPXFilter's optional JPEG 2000 decoder is absent.
+-dontwarn com.gemalto.jp2.JP2Decoder

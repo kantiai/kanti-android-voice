@@ -127,7 +127,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
 
     private fun timer() {
         val minutes = intArrayOf(0, 5, 10, 15, 30, 45, 60)
-        val options = minutes.map { if (it == 0) getString(R.string.timer_off) else getString(R.string.sleep_minutes, it) }
+        val options = minutes.map { if (it == 0) getString(R.string.timer_off) else resources.getQuantityString(R.plurals.minutes, it, it) }
         chooser = AlertDialog.Builder(this).setTitle(R.string.timer)
             .setItems(options.toTypedArray()) { _, i -> Reader.timer(minutes[i]) }
             .setNegativeButton(android.R.string.cancel, null).show()
@@ -136,13 +136,14 @@ open class ReadActivity : Activity(), Reader.Watcher {
     private fun navigate() {
         val b = Reader.book ?: return
         val source = b.source
-        val unit = Reader.section?.at?.unit ?: return
+        val at = Reader.section?.at ?: return
+        val unit = at.unit
         val dialog = AlertDialog.Builder(this).setNegativeButton(android.R.string.cancel, null)
         if (source is Pdf) {
             val field = android.widget.EditText(this).apply {
                 inputType = android.text.InputType.TYPE_CLASS_NUMBER
                 hint = getString(R.string.page_range, source.count)
-                setText((unit + 1).toString())
+                setText(String.format(java.util.Locale.US, "%d", unit + 1))
                 selectAll()
             }
             val inset = (24 * resources.displayMetrics.density).toInt()
@@ -157,11 +158,11 @@ open class ReadActivity : Activity(), Reader.Watcher {
                     if (Reader.book === b) Reader.seek(Position(n - 1))
                 }
             }
-        } else {
-            val labels = Array(source.count) { source.label(it) }
-            chooser = dialog.setTitle(R.string.chapters).setSingleChoiceItems(labels, unit) { d, n ->
+        } else if (source is Epub) {
+            val labels = source.toc.map { it.title }.toTypedArray()
+            chooser = dialog.setTitle(R.string.chapters).setSingleChoiceItems(labels, source.chapter(at)) { d, n ->
                 d.dismiss()
-                if (Reader.book === b) Reader.seek(Position(n))
+                if (Reader.book === b) Reader.seek(Position(source.toc[n].unit), chapter = n)
             }.show()
         }
     }
@@ -239,7 +240,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
             visibility = if (ready && book != null) View.VISIBLE else View.GONE
             val m = Reader.sleepMinutes
             put(this, if (m == 0) "" else " $m")
-            contentDescription = if (m == 0) getString(R.string.timer) else getString(R.string.timer_on, m)
+            contentDescription = if (m == 0) getString(R.string.timer) else getString(R.string.timer_on, resources.getQuantityString(R.plurals.minutes, m, m))
         }
         again.visibility = View.GONE
         val title = findViewById<TextView>(R.id.title); val about = findViewById<TextView>(R.id.about)

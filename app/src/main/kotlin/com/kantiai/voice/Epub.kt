@@ -52,7 +52,18 @@ internal class Epub private constructor(private val zip: ZipFile, fallback: Stri
     override val title: String
     override val count get() = chapters.size
     private val chapters: List<String>
-    private val labels = HashMap<String, String>()
+    data class Chapter(val unit: Int, val title: String, val anchor: String?)
+    val toc: List<Chapter>
+    val start: Int
+    private val offsets = java.util.concurrent.ConcurrentHashMap<Pair<Int, String>, Position>()
+    private val byUnit: Map<Int, List<Chapter>>
+
+    override fun anchors(unit: Int) = byUnit[unit].orEmpty().mapNotNull { it.anchor }.toSet()
+    override fun reached(id: String, at: Position) { offsets.putIfAbsent(at.unit to id, at) }
+    fun at(c: Chapter) = if (c.anchor == null) Position(c.unit) else offsets[c.unit to c.anchor]
+    fun chapter(at: Position): Int = toc.indexOfLast { chapter ->
+        chapter.unit < at.unit || (chapter.unit == at.unit && (this.at(chapter)?.block ?: Int.MAX_VALUE) <= at.block)
+    }.coerceAtLeast(0)
 
     init {
         limit(zip.size() <= 12000)
@@ -82,23 +93,40 @@ internal class Epub private constructor(private val zip: ZipFile, fallback: Stri
         }
         require(chapters.isNotEmpty() && chapters.all { it in names })
         limit(chapters.sumOf { zip.getEntry(it).size } <= MAX_TOTAL)
-        val toc = entries[spine.attr("toc")] ?: entries.values.firstOrNull {
+        val labels = LinkedHashMap<String, LinkedHashMap<String?, String>>()
+        val tocFile = entries[spine.attr("toc")] ?: entries.values.firstOrNull {
             it.attr("properties").split(' ').contains("nav") || it.attr("media-type") == "application/x-dtbncx+xml"
         }
-        if (toc != null) {
-            val file = path(opf, toc.attr("href"))
+        if (tocFile != null) {
+            val file = path(opf, tocFile.attr("href"))
             if (file in names) {
                 val contents = xml(file)
-                for (link in contents.select("a[href], content[src]").take(4096)) {
+                val nav = contents.tags("navMap").firstOrNull()
+                    ?: contents.tags("nav").firstOrNull { "toc" in it.attr("epub:type") } ?: contents
+                for (link in nav.select("a[href], content[src]").take(4096)) {
                     val ncx = link.hasAttr("src")
                     val ref = link.attr(if (ncx) "src" else "href")
                     val dest = runCatching { path(file, ref) }.getOrNull() ?: continue
-                    if (dest in labels) continue
+                    if (ref.endsWith("#pg-footer-heading")) continue
+                    val anchor = ref.substringAfter('#', "").takeIf { it.isNotEmpty() }
                     val label = if (ncx) link.parent()?.children()?.firstOrNull { it.tagName() == "navLabel" }?.text() else link.text()
-                    if (!label.isNullOrBlank()) labels[dest] = label.label()
+                    if (!label.isNullOrBlank()) labels.getOrPut(dest) { linkedMapOf() }.putIfAbsent(anchor, label.label())
                 }
             }
         }
+        val points = mutableListOf<Chapter>()
+        for ((i, name) in chapters.withIndex()) {
+            val links = labels[name]
+            if (links.isNullOrEmpty()) points += Chapter(i, super.label(i), null)
+            else for ((anchor, label) in links) points += Chapter(i, label, anchor)
+            limit(points.size <= 8192)
+        }
+        toc = points
+        byUnit = points.groupBy { it.unit }
+        // Gutenberg includes its licence and contents before the story. Keep
+        // those accessible but start on the first chapter when identified.
+        start = if (items.any { it.attr("idref") == "pg-header" })
+            toc.indexOfFirst { Regex("""(?i)\bchapter\s+(?:1|i|one)\b""").containsMatchIn(it.title) } else -1
     }
 
     private fun entry(name: String, max: Long): InputStream {
@@ -115,7 +143,7 @@ internal class Epub private constructor(private val zip: ZipFile, fallback: Stri
     }
 
     override fun input(unit: Int) = entry(chapters[unit], 16L * 1024 * 1024)
-    override fun label(unit: Int) = labels[chapters[unit]] ?: super.label(unit)
+    override fun label(unit: Int) = byUnit[unit]?.firstOrNull()?.title ?: super.label(unit)
     override fun close() = try { super.close() } finally { zip.close() }
 
     companion object {

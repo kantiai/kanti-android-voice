@@ -92,6 +92,19 @@ internal class Book(val source: Volume, val id: String) : Closeable {
         return null
     }
 
+    @Synchronized fun chapter(index: Int, cancelled: () -> Boolean): Section? {
+        val epub = source as Epub
+        val target = epub.toc[index]
+        if (target.anchor != null) {
+            // Discover offsets only in the XHTML file the reader selected.
+            var block = 0
+            while (!closed && !cancelled() && epub.at(target) == null) {
+                if (epub.block(Position(target.unit, block++)) == null) break
+            }
+        }
+        return find(epub.at(target) ?: Position(target.unit), cancelled = cancelled)
+    }
+
     @Synchronized override fun close() {
         closed = true
         recent.clear()
@@ -108,6 +121,8 @@ internal abstract class TextVolume : Volume {
     private var last: String? = null
     abstract fun input(unit: Int): InputStream
     abstract val format: String
+    open fun anchors(unit: Int): Set<String> = emptySet()
+    open fun reached(id: String, at: Position) {}
 
     override fun block(at: Position): String? {
         if (at.unit != current.unit || at.block < current.block) {
@@ -115,7 +130,7 @@ internal abstract class TextVolume : Volume {
             val file = input(at.unit)
             stream = file
             current = Position(at.unit, -1)
-            chunks = textChunks(file, format).iterator()
+            chunks = textChunks(file, format, anchors(at.unit)) { reached(it, current) }.iterator()
         }
         while (current.block < at.block) {
             current = current.copy(block = current.block + 1)

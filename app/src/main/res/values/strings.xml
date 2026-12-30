@@ -65,13 +65,11 @@
     <string name="large_book">This file is too large for Kanti to read.</string>
     <string name="timer">Sleep timer</string>
     <string name="timer_off">Off</string>
-    <string name="timer_on">Sleep timer, %1$d minutes left</string>
-    <string name="go_to">Go to %1$s</string>
+    <string name="timer_on">Sleep timer, %1$s left</string>
     <string name="pages">Pages</string>
     <string name="chapters">Chapters</string>
     <string name="page_range">Page number (1 to %1$d)</string>
     <string name="go">Go</string>
     <string name="opening_book">Opening book</string>
-    <string name="sleep_minutes">%1$d minutes</string>
     <string name="where">%1$s. Tap to move to another %2$s.</string>
 </resources>

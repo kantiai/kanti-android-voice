@@ -88,7 +88,7 @@ internal class BookFiles(private val app: Context) {
                 magic.startsWith("%PDF-") -> "pdf"
                 magic.startsWith("PK\u0003\u0004") -> "epub"
                 type in listOf("application/pdf", "application/epub+zip") || ext in listOf("pdf", "epub") -> throw BookError(Reason.DAMAGED)
-                type == "text/html" || ext in listOf("htm", "html", "xhtml") -> "html"
+                type in listOf("text/html", "application/xhtml+xml") || ext in listOf("htm", "html", "xhtml") -> "html"
                 type in listOf("text/markdown", "text/x-markdown") || ext in listOf("md", "markdown") -> "md"
                 else -> "txt"
             }
@@ -111,7 +111,8 @@ internal class BookFiles(private val app: Context) {
             val done = place?.getOrNull(3) == "true"
             val resume = place != null && (!done || restoring)
             val start = if (resume) Position(place!![0].toInt(), place[1].toInt()) else Position(0)
-            val first = book.find(start, cancelled = cancelled)
+            val first = (if (!resume && source is Epub && source.start >= 0) book.chapter(source.start, cancelled)
+                else book.find(start, cancelled = cancelled))
                 ?: throw BookError(if (source is Pdf) Reason.SCAN else Reason.NO_TEXT)
             val index = if (resume) place!![2].toInt().coerceIn(0, first.script.sentences.lastIndex) else 0
             return Opened(item, book, first, index, restoring && done)

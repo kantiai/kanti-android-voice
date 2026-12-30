@@ -70,7 +70,19 @@ class EpubTest {
             assertTrue(book.source.title != "book")
             val middle = book.find(Position(book.source.count / 2))
             assertNotNull(f.name, middle)
-            println("${f.name}  ${book.source.count} sections  ${book.source.title}  first ${first!!.at.unit}  middle ${middle!!.at.unit}")
+            val epub = book.source as Epub
+            if (f.name == "Pride.epub") {
+                assertTrue(epub.toc.size >= 61)
+                val fourth = epub.toc.indexOfFirst { it.title == "CHAPTER IV." }
+                val s = book.chapter(fourth) { false }!!
+                assertTrue(s.script.text.take(160), s.script.text.take(160).contains("CHAPTER IV."))
+                assertEquals(fourth, epub.chapter(s.at))
+            }
+            if (f.name == "Alice.epub") {
+                val opening = book.chapter(epub.start) { false }!!
+                assertTrue(opening.script.text.take(180), "Rabbit-Hole" in opening.script.text.take(180))
+            }
+            println("${f.name}  ${epub.count} sections, ${epub.toc.size} destinations, start ${epub.start}  ${epub.title}  first ${first!!.at.unit}  middle ${middle!!.at.unit}")
         }
     }
 }

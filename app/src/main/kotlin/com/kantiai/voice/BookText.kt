@@ -5,6 +5,7 @@ import java.io.InputStream
 import java.io.Reader
 import java.io.PushbackInputStream
 
+private val elementId = Regex("""(?i)(?:^|\s)(?:id|name)\s*=\s*["']([^"']+)["']""")
 private val blocks = setOf("p", "br", "div", "li", "tr", "section", "blockquote", "hr", "article", "h1", "h2", "h3", "h4", "h5", "h6")
 private val silent = setOf("head", "script", "style", "svg", "math", "template", "noscript", "iframe")
 private val mdLinks = Regex("""!?\[([^\]\n]{0,500})]\([^\n)]{0,2048}\)""")
@@ -27,7 +28,10 @@ private fun decoded(input: InputStream): Reader {
 
 /** Read only visible characters. No WebView, URL resolution, XML entities or
  * external resources. Preserve skip state even across a very long script. */
-internal fun textChunks(input: InputStream, format: String): Sequence<String> = sequence {
+internal fun textChunks(
+    input: InputStream, format: String, anchors: Set<String> = emptySet(),
+    reached: (String) -> Unit = {}
+): Sequence<String> = sequence {
     val reader = decoded(input)
     val html = format == "html"
     val out = StringBuilder()
@@ -79,6 +83,16 @@ internal fun textChunks(input: InputStream, format: String): Sequence<String> = 
             }
             if (name in silent && !raw.startsWith("/") && !raw.endsWith("/")) hidden = name
             if (name == "html") Regex("""\blang\s*=\s*["']?([a-z-]+)""").find(raw)?.let { checkLanguage(it.groupValues[1]) }
+            if (anchors.isNotEmpty() && !raw.startsWith("/") && ("id" in raw || "name" in raw)) {
+                val id = elementId.find(tag)?.groupValues?.get(1)
+                if (id != null && id in anchors) {
+                    if (out.isNotBlank()) {
+                        val previous = clean()
+                        if (previous.isNotBlank()) { yield(previous); first = false }
+                    }
+                    reached(id)
+                }
+            }
             if (name in blocks && out.lastOrNull() != '\n') out.append('\n')
             if (name == "td") out.append(' ')
         } else if (hidden == null) {
