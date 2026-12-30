@@ -137,7 +137,8 @@ class BookDeviceTest {
     }
 
     @Test fun sharedNoteKeepsBookAndPosition() {
-        open("Story.txt", true)
+        // Story.txt belongs to allFormatsAndBookmarks and starts at sentence zero.
+        open("Columns.pdf", true)
         main { Reader.pause(); Reader.next(); Reader.next() }
         val title = Reader.reading!!.title
         val index = Reader.index
