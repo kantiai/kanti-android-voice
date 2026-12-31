@@ -53,8 +53,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
                 Toast.makeText(this, R.string.system_lost, Toast.LENGTH_LONG).show()
             }
         }
-        findViewById<Button>(R.id.voice_update).setOnClickListener { VoiceUpdates.install(this) }
-        findViewById<Button>(R.id.voice_not_now).setOnClickListener { VoiceUpdates.defer(this) }
+        bindVoiceOffer()
         findViewById<Button>(R.id.voice_manage_update).setOnClickListener { VoiceUpdates.install(this) }
         findViewById<Button>(R.id.voice_rollback).setOnClickListener { VoiceUpdates.rollback(this) }
         findViewById<View>(R.id.go_on).setOnClickListener { hush(); startActivity(Intent(this, ReadActivity::class.java)); Reader.continueReading() }
@@ -98,7 +97,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
         val script = Script(text)
         if (script.sentences.isEmpty()) { words.requestFocus(); getSystemService(InputMethodManager::class.java).showSoftInput(words, 0); return }
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(words.windowToken, 0)
-        Reader.pause()
+        Reader.quiet()
         if (!focus.take()) return
         val mine = ++asked
         waiting = true; held = false; button()
@@ -146,26 +145,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
 
     // ---- voice updates ----
     private fun showVoice(status: VoiceStatus) {
-        val homeOffer = status.offer?.takeIf { !status.deferred }
-        findViewById<View>(R.id.voice_offer).visibility = if (homeOffer != null) View.VISIBLE else View.GONE
-        if (homeOffer != null) {
-            val ver = voiceLabel(homeOffer.version)
-            val size = voiceSize(homeOffer.bytes)
-            findViewById<TextView>(R.id.voice_offer_text).text = getString(R.string.voice_ready, ver, size)
-            findViewById<TextView>(R.id.voice_offer_error).apply {
-                visibility = if (status.error) View.VISIBLE else View.GONE
-                if (status.error) setText(R.string.voice_update_failed)
-            }
-            findViewById<Button>(R.id.voice_update).apply {
-                isEnabled = !status.busy
-                setText(if (status.busy) R.string.voice_updating else R.string.voice_update)
-                contentDescription = if (status.busy) getString(R.string.voice_updating) else getString(R.string.voice_update_said, ver, size)
-            }
-            findViewById<Button>(R.id.voice_not_now).apply {
-                isEnabled = !status.busy
-                contentDescription = getString(R.string.voice_not_now_said)
-            }
-        }
+        showVoiceOffer(status)
 
         val deferredOffer = status.offer?.takeIf { status.deferred }
         val prev = status.previousVersion
@@ -210,6 +190,7 @@ class MainActivity : Activity(), Player.Listener, Reader.Watcher {
     // ---- Continue reading ----
     override val wantsLevels = false
     override fun onReader() {
+        if (Reader.playing && (player.active || waiting)) hush()
         player.speed = Reader.speed
         val title = Reader.continueTitle
         findViewById<View>(R.id.go_on).visibility = if (title == null) View.GONE else View.VISIBLE

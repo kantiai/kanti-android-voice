@@ -91,6 +91,7 @@ class Player(private val listener: Listener) {
         private var open = true
         /** The thread that plays closes the speaker, the main thread controls it. Never both at once, and nothing after the close. */
         @Synchronized fun speaker(work: AudioTrack.() -> Unit) { if (open) track.work() }
+        @Synchronized private fun head(): Long? = if (open) track.playbackHeadPosition.toLong() and 0xFFFFFFFFL else null
         @Synchronized private fun close() { open = false; track.release() }
 
         private fun guard(work: () -> Unit) {
@@ -160,7 +161,7 @@ class Player(private val listener: Listener) {
                         main.postDelayed(object : Runnable {
                             override fun run() {
                                 if (this@Run !== this@Player.run) return
-                                val head = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+                                val head = head() ?: return
                                 if (paused || (head < starts && !gone)) {
                                     main.postDelayed(this, if (paused) 100L else 16L)
                                     return

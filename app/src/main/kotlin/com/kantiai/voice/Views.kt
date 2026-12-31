@@ -10,6 +10,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -128,5 +129,32 @@ internal fun Activity.fit(root: View, bottom: View = root) {
         root.setPadding(i.left, top + i.top, i.right, if (bottom === root) under + i.bottom else root.paddingBottom)
         if (bottom !== root) bottom.setPadding(bottom.paddingLeft, bottom.paddingTop, bottom.paddingRight, under + i.bottom)
         all
+    }
+}
+
+internal fun Activity.bindVoiceOffer() {
+    findViewById<Button>(R.id.voice_update).setOnClickListener { VoiceUpdates.install(this) }
+    findViewById<Button>(R.id.voice_not_now).setOnClickListener { VoiceUpdates.defer(this) }
+}
+
+internal fun Activity.showVoiceOffer(status: VoiceStatus) {
+    val offer = status.offer?.takeIf { !status.deferred }
+    findViewById<View>(R.id.voice_offer).visibility = if (offer != null) View.VISIBLE else View.GONE
+    if (offer == null) return
+    val ver = voiceLabel(offer.version)
+    val size = voiceSize(offer.bytes)
+    findViewById<TextView>(R.id.voice_offer_text).text = getString(R.string.voice_ready, ver, size)
+    findViewById<TextView>(R.id.voice_offer_error).apply {
+        visibility = if (status.error) View.VISIBLE else View.GONE
+        if (status.error) setText(R.string.voice_update_failed)
+    }
+    findViewById<Button>(R.id.voice_update).apply {
+        isEnabled = !status.busy
+        setText(if (status.busy) R.string.voice_updating else R.string.voice_update)
+        contentDescription = if (status.busy) getString(R.string.voice_updating) else getString(R.string.voice_update_said, ver, size)
+    }
+    findViewById<Button>(R.id.voice_not_now).apply {
+        isEnabled = !status.busy
+        contentDescription = getString(R.string.voice_not_now_said)
     }
 }

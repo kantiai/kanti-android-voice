@@ -35,6 +35,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
     private val selection get() = this is SelectionActivity
     private var request = -1
     private var chooser: AlertDialog? = null
+    private val voiceWatcher: (VoiceStatus) -> Unit = ::showVoiceOffer
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -70,6 +71,7 @@ open class ReadActivity : Activity(), Reader.Watcher {
         }
         findViewById<View>(R.id.timer).setOnClickListener { timer() }
         findViewById<View>(R.id.location).setOnClickListener { navigate() }
+        bindVoiceOffer()
         speedSlider(findViewById(R.id.speed), findViewById(R.id.speed_value))
     }
 
@@ -217,8 +219,14 @@ open class ReadActivity : Activity(), Reader.Watcher {
         super.onDestroy()
     }
 
-    override fun onStart() { super.onStart(); VoiceUpdates.start(this, !Reader.fileRequest); Reader.watch(this) }
+    override fun onStart() {
+        super.onStart()
+        VoiceUpdates.watch(voiceWatcher)
+        VoiceUpdates.start(this, !Reader.fileRequest)
+        Reader.watch(this)
+    }
     override fun onStop() {
+        VoiceUpdates.unwatch(voiceWatcher)
         Reader.unwatch(this)
         if (isFinishing) stopSelection()
         super.onStop()

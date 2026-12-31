@@ -98,4 +98,55 @@ class PlayerTest : Player.Listener {
         assertTrue("quiet for $longest ms at: $where", longest <= 400)
         Log.i("KantiTest", "Tiny: the book is %.0f s of speech, made in %.0f s, %.1f times real time, the slowest line %.1f times, longest quiet %d ms".format(samples / 24000.0, took, samples / 24000.0 / took, worst, longest))
     }
+
+    /** Playing the Home sample while a reading plays must stop cleanly and let reading resume 20 times in a row. */
+    @Test fun sampleWhileReadingResumesCleanly() {
+        val app = i.targetContext
+        val longText = (1..30).joinToString(" ") { "Sentence number $it continues the chapter along the quiet river bank." }
+        var levelSeen = false
+        val watcher = object : Reader.Watcher {
+            override fun onLevel(level: Float) { if (level > 0.02f) levelSeen = true }
+        }
+        ui {
+            Reader.attach(app)
+            Reader.watch(watcher)
+            Reader.open(longText, "Chapter One", false)
+        }
+        val activity = i.startActivitySync(
+            android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        ) as MainActivity
+        try {
+            val startLimit = System.nanoTime() + 10_000_000_000L
+            while (!levelSeen && System.nanoTime() < startLimit) Thread.sleep(50)
+            assertTrue("Expected initial reading audio", levelSeen)
+
+            repeat(20) { round ->
+                // Tap sample play while Reader is playing.
+                ui { activity.findViewById<android.view.View>(R.id.say).performClick() }
+                Thread.sleep(220L + (round % 4) * 60L)
+                // Stop sample on half the rounds, let it run into resume on the other half.
+                if (round % 2 == 0) {
+                    ui { activity.findViewById<android.view.View>(R.id.say).performClick() }
+                    Thread.sleep(80)
+                }
+                levelSeen = false
+                ui { Reader.play() }
+                val limit = System.nanoTime() + 8_000_000_000L
+                while (!levelSeen && System.nanoTime() < limit) Thread.sleep(40)
+                assertTrue("Reader failed to resume audio on round ${round + 1}", levelSeen)
+                assertTrue("Reader should be playing on round ${round + 1}", Reader.playing)
+            }
+            // Verify reading keeps advancing past the initial buffered lines after all 20 rounds.
+            val beforeIdx = Reader.index
+            val advLimit = System.nanoTime() + 15_000_000_000L
+            while (Reader.index <= beforeIdx && System.nanoTime() < advLimit) Thread.sleep(100)
+            assertTrue("Reader stalled at sentence $beforeIdx after 20 sample interrupts", Reader.index > beforeIdx)
+        } finally {
+            ui {
+                Reader.unwatch(watcher)
+                Reader.quiet()
+                activity.finish()
+            }
+        }
+    }
 }
